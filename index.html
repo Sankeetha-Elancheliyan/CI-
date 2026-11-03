@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive simulators for Computational Intelligence Tutorial 06: Estimation of Distribution Algorithms and local search.">
+<title>EDA Tutorial Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+[hidden]{display:none!important}
+html{color-scheme:light}
+
+/* Layout concept: a lab bench. Slim header, two grouped tab rails (Section A / Section B), one working panel at a time: question, things to try, simulator, model answer. */
+:root{
+  --bg:#f3f6fa; --surface:#ffffff; --surface-2:#eaeff6; --line:#d5dde8; --ink:#13202f; --ink-2:#4a5a6e; --ink-3:#6b7a8d;
+  --blue:#2a78d6; --orange:#d9531f; --aqua:#13946a; --violet:#6250d6; --good:#13946a; --bad:#c93c3c;
+  --blue-soft:#dbe8f9; --orange-soft:#fbe3d8; --aqua-soft:#d5efe5; --focus:#2a78d6;
+  --f-display:'Archivo','Helvetica Neue',Arial,sans-serif; --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1621; --surface:#16212f; --surface-2:#1d2b3c; --line:#2b3b4f; --ink:#e8eef6; --ink-2:#b2c0d1; --ink-3:#8c9db1;
+  --blue:#4a93ee; --orange:#ef7a4b; --aqua:#2fc08f; --violet:#9085e9; --good:#2fc08f; --bad:#ef6b6b;
+  --blue-soft:#1b3350; --orange-soft:#44281d; --aqua-soft:#17382f; --focus:#7db3f5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1621; --surface:#16212f; --surface-2:#1d2b3c; --line:#2b3b4f; --ink:#e8eef6; --ink-2:#b2c0d1; --ink-3:#8c9db1;
+  --blue:#4a93ee; --orange:#ef7a4b; --aqua:#2fc08f; --violet:#9085e9; --good:#2fc08f; --bad:#ef6b6b;
+  --blue-soft:#1b3350; --orange-soft:#44281d; --aqua-soft:#17382f; --focus:#7db3f5; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1040px;margin:0 auto}
+header{padding:22px 0 14px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,5vw,38px);letter-spacing:-.01em;margin:0;line-height:1.1;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--ink-2);max-width:68ch}
+.rails{display:grid;gap:10px;margin:10px 0 18px}
+.rail{display:flex;align-items:center;gap:10px;min-width:0}
+.rail-label{font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);flex:0 0 74px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:thin;min-width:0}
+.tab{font:500 13px var(--f-body);white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;padding:7px 12px;cursor:pointer}
+.tab:hover{border-color:var(--blue);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] .tab[aria-selected="true"]{color:#07121f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected="true"]{color:#07121f}}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.panel[hidden]{display:none}
+.qbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.qtag{font:700 11px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
+.qtext{font-family:var(--f-display);font-weight:700;font-size:clamp(18px,3vw,22px);line-height:1.25;margin:0;text-wrap:balance}
+.try{margin:0;padding-left:20px;color:var(--ink-2)}
+.try li{margin:2px 0}
+.try b{color:var(--ink);font-weight:600}
+.lab{display:grid;gap:14px;margin-top:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:column;align-items:flex-start;gap:4px}.rail-label{flex:none}.tabs{width:100%}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card h3{font:700 15px var(--f-display);margin:0 0 8px;letter-spacing:.01em}
+.card h3 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px}
+.muted{color:var(--ink-2)}.small{font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.ctl{display:grid;gap:3px;font-size:12px;color:var(--ink-2);min-width:120px}
+.ctl output,.ctl .v{font:500 12px var(--f-mono);color:var(--ink)}
+.ctl input[type=range]{width:100%;accent-color:var(--blue)}
+select,input[type=number]{font:inherit;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+button.btn{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer}
+button.btn:hover{border-color:var(--blue)}
+button.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] button.btn.primary{color:#07121f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.btn.primary{color:#07121f}}
+button.btn.orange{background:var(--orange);border-color:var(--orange);color:#fff}
+button.btn.aqua{background:var(--aqua);border-color:var(--aqua);color:#fff}
+button.btn:disabled{opacity:.45;cursor:default}
+label.chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2)}
+.bits{font-family:var(--f-mono);display:inline-flex;gap:2px;vertical-align:middle}
+.bits i{font-style:normal;width:20px;height:24px;display:inline-grid;place-items:center;border-radius:4px;font-size:13px;background:var(--surface-2);color:var(--ink-3)}
+.bits i.b1{background:var(--blue-soft);color:var(--blue);font-weight:500}
+.bits i.cut{box-shadow:2px 0 0 0 var(--orange);margin-right:3px}
+.bits i.flip{outline:2px solid var(--bad);outline-offset:0}
+.bits i.blk{box-shadow:inset 0 -3px 0 var(--violet)}
+.line{display:flex;align-items:center;gap:10px;margin:5px 0;flex-wrap:wrap}
+.line .who{font:600 12px var(--f-display);color:var(--ink-2);flex:0 0 78px;letter-spacing:.02em}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left}
+table.t th{font:600 11px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+table.bt td,table.bt th{text-align:center;font-family:var(--f-mono);font-size:13px;padding:4px 5px}
+table.bt td:first-child,table.bt th:first-child{text-align:left;color:var(--ink-3)}
+table.bt th{text-transform:none;letter-spacing:0;font-family:var(--f-mono);font-size:12px}
+table.bt tr.sel td{background:var(--blue-soft)}table.bt tr.dim td{opacity:.45}
+table.bt td.hit{background:var(--blue-soft);color:var(--blue)}
+.pill{display:inline-block;font:600 11px var(--f-display);letter-spacing:.04em;border-radius:99px;padding:2px 9px;background:var(--surface-2);color:var(--ink-2)}
+.pill.good{background:var(--aqua-soft);color:var(--good)}.pill.bad{background:var(--orange-soft);color:var(--bad)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font:600 12px var(--f-display);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink-3);background:var(--surface)}
+.step.done{color:var(--ink-2);background:var(--surface-2)}
+.step.on{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] .step.on{color:#07121f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .step.on{color:#07121f}}
+.explain{border-left:3px solid var(--blue);padding:6px 12px;background:var(--surface-2);border-radius:0 8px 8px 0}
+.explain b{font-family:var(--f-display)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--surface-2);border-radius:8px;padding:8px 12px;min-width:110px}
+.stat .k{font:600 11px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.stat .n{font:500 18px var(--f-mono)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.flow span.n{font:500 12px var(--f-body);padding:5px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line)}
+.flow span.n.hot-o{background:var(--orange-soft);border-color:var(--orange);color:var(--ink)}
+.flow span.n.hot-b{background:var(--blue-soft);border-color:var(--blue);color:var(--ink)}
+.flow span.a{color:var(--ink-3)}
+details.ans{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-top:14px}
+details.ans summary{cursor:pointer;font:700 13px var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+details.ans[open] summary{margin-bottom:8px}
+details.ans ul{margin:4px 0;padding-left:20px}
+.chart{width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:11px var(--f-body);fill:var(--ink-3)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:4px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tt{font:500 12px var(--f-mono);color:var(--ink-2);min-height:18px}
+canvas{max-width:100%;height:auto;border-radius:8px;display:block;border:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.bar .tr{height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden;position:relative}
+.bar .fl{height:100%;border-radius:4px}
+.bar .th{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.bar .val{font:500 12px var(--f-mono);text-align:right}
+@media (max-width:520px){.bar{grid-template-columns:100px minmax(0,1fr) 48px}}
+.p-sliders{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.p-sliders .ps{display:grid;gap:2px;justify-items:center;font:500 11px var(--f-mono);color:var(--ink-2)}
+.p-sliders input[type=range]{writing-mode:vertical-lr;direction:rtl;height:110px;width:22px;accent-color:var(--blue)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:500 12px var(--f-mono);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+.nbr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nbr input{width:64px}
+.verdict{font-weight:600}
+.foot{margin-top:28px;color:var(--ink-3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>EDA Tutorial Lab</h1>
+  <p>Computational Intelligence, Tutorial 06. Every question has a small simulator you can run, pause and change. Section A covers Estimation of Distribution Algorithms. Section B covers local search.</p>
+</header>
+<nav class="rails" aria-label="Tutorial questions">
+  <div class="rail"><div class="rail-label">Section A</div><div class="tabs" role="tablist" id="railA"></div></div>
+  <div class="rail"><div class="rail-label">Section B</div><div class="tabs" role="tablist" id="railB"></div></div>
+</nav>
+<main id="panels"></main>
+<p class="foot">Section A model answers follow the EDA answer slides. Section B answers were written for this lab. All runs use pseudo-random numbers, so results change each time you press Run.</p>
+</div>
+<script>
+/* ===================== ENGINES (pure logic, no DOM) ===================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function randn(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* ---------- binary problems ---------- */
+function makeProblem(kind,blocks,scramble,rng){
+  const bs=5,L=kind==='onemax'?blocks*bs:blocks*bs;
+  const perm=[...Array(L).keys()];
+  if(scramble){for(let i=L-1;i>0;i--){const j=Math.floor(rng()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]]}}
+  const groups=[];for(let b=0;b<blocks;b++){groups.push(perm.slice(b*bs,b*bs+bs))}
+  const f=kind==='onemax'?(x)=>{let s=0;for(let i=0;i<L;i++)s+=x[i];return s}
+    :(x)=>{let t=0;for(const g of groups){let u=0;for(const i of g)u+=x[i];t+=(u===bs?bs:bs-1-u)}return t};
+  return {kind,L,f,opt:kind==='onemax'?L:blocks*bs,groups};
+}
+function randPop(N,L,rng){const P=[];for(let i=0;i<N;i++){const x=new Uint8Array(L);for(let j=0;j<L;j++)x[j]=rng()<0.5?1:0;P.push(x)}return P}
+function evalPop(P,f){return P.map(f)}
+function stats(fit){let s=0,b=-Infinity;for(const v of fit){s+=v;if(v>b)b=v}return {avg:s/fit.length,best:b}}
+function orderBest(fit){return fit.map((v,i)=>i).sort((a,b)=>fit[b]-fit[a]||a-b)}
+
+/* ---------- UMDA / PBIL ---------- */
+function umdaModel(P,idx){const L=P[0].length,p=new Array(L).fill(0);for(const i of idx)for(let j=0;j<L;j++)p[j]+=P[i][j];return p.map(v=>v/idx.length)}
+function umdaStep(P,fit,N,K,p0,alpha,clamp,rng){
+  const idx=orderBest(fit).slice(0,K);
+  let p=umdaModel(P,idx);
+  if(p0&&alpha<1)p=p.map((v,j)=>(1-alpha)*p0[j]+alpha*v);
+  if(clamp)p=p.map(v=>Math.min(0.98,Math.max(0.02,v)));
+  const L=p.length,Q=[];
+  for(let i=0;i<N;i++){const x=new Uint8Array(L);for(let j=0;j<L;j++)x[j]=rng()<p[j]?1:0;Q.push(x)}
+  return {selected:idx,p,newPop:Q};
+}
+
+/* ---------- GA ---------- */
+function gaStep(P,fit,cx,pm,rng){
+  const N=P.length,L=P[0].length,Q=[];
+  const best=orderBest(fit)[0];Q.push(P[best].slice());
+  const tour=()=>{const a=Math.floor(rng()*N),b=Math.floor(rng()*N);return fit[a]>=fit[b]?a:b};
+  while(Q.length<N){
+    const A=P[tour()],B=P[tour()],c=new Uint8Array(L);
+    if(cx==='one'){const k=1+Math.floor(rng()*(L-1));for(let j=0;j<L;j++)c[j]=j<k?A[j]:B[j]}
+    else{for(let j=0;j<L;j++)c[j]=rng()<0.5?A[j]:B[j]}
+    for(let j=0;j<L;j++)if(rng()<pm)c[j]^=1;
+    Q.push(c);
+  }
+  return Q;
+}
+
+/* ---------- ECGA-lite (marginal product model learned from data) ---------- */
+function groupEntropy(sel,g){const m=new Map();for(const x of sel){let k=0;for(const i of g)k=k*2+x[i];m.set(k,(m.get(k)||0)+1)}let H=0;const n=sel.length;for(const c of m.values()){const q=c/n;H-=q*Math.log2(q)}return H}
+function learnMPM(sel){
+  const L=sel[0].length,K=sel.length,mc=Math.log2(K+1);
+  let G=[];for(let i=0;i<L;i++)G.push([i]);
+  const cost=g=>mc*(Math.pow(2,g.length)-1)+K*groupEntropy(sel,g);
+  let C=G.map(cost);
+  for(;;){
+    let bestGain=1e-9,bi=-1,bj=-1,bc=0;
+    for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){
+      if(G[i].length+G[j].length>8)continue;
+      const m=G[i].concat(G[j]),cm=cost(m),gain=C[i]+C[j]-cm;
+      if(gain>bestGain){bestGain=gain;bi=i;bj=j;bc=cm}
+    }
+    if(bi<0)break;
+    const m=G[bi].concat(G[bj]);
+    G=G.filter((_,k)=>k!==bi&&k!==bj);C=C.filter((_,k)=>k!==bi&&k!==bj);
+    G.push(m);C.push(bc);
+  }
+  return G.map(g=>g.slice().sort((a,b)=>a-b));
+}
+function ecgaStep(P,fit,N,K,rng,ts){
+  const n=P.length,idx=[];const bi=orderBest(fit)[0];
+  for(let i=0;i<K;i++){let b=Math.floor(rng()*n);for(let t=1;t<ts;t++){const c=Math.floor(rng()*n);if(fit[c]>fit[b])b=c}idx.push(b)}
+  const sel=idx.map(i=>P[i]);
+  const groups=learnMPM(sel),L=P[0].length,Q=[P[bi].slice()];
+  while(Q.length<N){
+    const x=new Uint8Array(L);
+    for(const g of groups){const d=sel[Math.floor(rng()*K)];for(const i of g)x[i]=d[i]}
+    Q.push(x);
+  }
+  return {newPop:Q,groups};
+}
+
+/* run one full algorithm, returns {avg:[],best:[],groups,solvedGen} */
+function runBinary(alg,prob,N,gens,opts,rng){
+  let P=randPop(N,prob.L,rng),fit=evalPop(P,prob.f),hist=[],p0=null,groups=null,solved=-1,covBest=-1;
+  for(let g=0;g<=gens;g++){
+    const s=stats(fit);hist.push(s);
+    if(s.best>=prob.opt&&solved<0)solved=g;
+    if(g===gens)break;
+    if(alg==='ga'){P=gaStep(P,fit,opts.cx,1/prob.L,rng)}
+    else if(alg==='umda'){const r=umdaStep(P,fit,N,Math.floor(N/2),p0,1,false,rng);P=r.newPop}
+    else{const r=ecgaStep(P,fit,N,N,rng,opts.ts||10);P=r.newPop;const cov=r.groups.reduce((a,g)=>a+(g.length>1?g.length:0),0);if(cov>=covBest){covBest=cov;groups=r.groups}}
+    fit=evalPop(P,prob.f);
+  }
+  return {hist,groups,solved,final:hist[hist.length-1]};
+}
+
+/* ---------- 2D local-search landscape ---------- */
+const GS=40;
+function landscapeValue(x,y){
+  const g=(cx,cy,h,s)=>h*Math.exp(-((x-cx)**2+(y-cy)**2)/(2*s*s));
+  let v=6+0.04*(x+y);
+  v=Math.max(v,g(31,9,100,5.5));          /* global peak */
+  v=Math.max(v,g(9,30,68,4.5));           /* local peak */
+  /* plateau: flat top at 44, sloping skirt */
+  const dx=Math.max(0,Math.max(17-x,x-26)),dy=Math.max(0,Math.max(31-y,y-37));
+  const d=Math.hypot(dx,dy);v=Math.max(v,44*Math.exp(-d*d/(2*5*5)));
+  /* ridge along the diagonal x-y=c (value rises with s=x+y, drops fast across) */
+  const s=x+y,dd=x-y-0,sc=Math.min(Math.max(s,8),60);
+  const r=34+0.3*(sc-8)-5*Math.abs(dd);
+  if(x>=0&&x<=GS-1)v=Math.max(v,r);
+  return v;
+}
+const LAND=[];for(let y=0;y<GS;y++){LAND.push([]);for(let x=0;x<GS;x++)LAND[y].push(Math.round(landscapeValue(x,y)*100)/100)}
+function lv(x,y){return LAND[y][x]}
+const BASE=LAND.map(r=>r.slice());
+let GLOBAL_MAX=-1,GLOBAL_AT=null;
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
+function setLandscape(rugged){
+  GLOBAL_MAX=-1;
+  for(let y=0;y<GS;y++)for(let x=0;x<GS;x++){LAND[y][x]=Math.round((BASE[y][x]+(rugged?(hash2(x,y)-0.5)*RUG_AMP:0))*100)/100;if(LAND[y][x]>GLOBAL_MAX){GLOBAL_MAX=LAND[y][x];GLOBAL_AT=[x,y]}}
+}
+let RUG_AMP=7;
+setLandscape(false);
+const N4=[[1,0],[-1,0],[0,1],[0,-1]],N8=N4.concat([[1,1],[1,-1],[-1,1],[-1,-1]]);
+function neighbours(x,y,n8){const out=[];for(const [a,b] of (n8?N8:N4)){const nx=x+a,ny=y+b;if(nx>=0&&ny>=0&&nx<GS&&ny<GS)out.push([nx,ny])}return out}
+
+/* One step of each algorithm. state: {x,y,tabu:Map(key->expiry),t,stuck,best} */
+function lsInit(x,y){return {x,y,t:0,tabu:new Map(),stuck:false,best:lv(x,y),bx:x,by:y,trail:[[x,y]],evals:1}}
+function lsStep(S,alg,o,rng){
+  if(S.stuck)return S;
+  const nb=neighbours(S.x,S.y,o.n8),cur=lv(S.x,S.y);S.t++;
+  S.evals+=nb.length;
+  if(alg==='hc'||alg==='restart'){
+    let bv=-Infinity,bl=[];
+    for(const [a,b] of nb){const v=lv(a,b);if(v>bv){bv=v;bl=[[a,b]]}else if(v===bv)bl.push([a,b])}
+    if(bv>cur+1e-9){const [a,b]=bl[Math.floor(rng()*bl.length)];S.x=a;S.y=b}
+    else if(alg==='restart'){S.restarts=(S.restarts||0)+1;S.x=Math.floor(rng()*GS);S.y=Math.floor(rng()*GS);S.jump=true}
+    else S.stuck=true;
+  }else if(alg==='rw'){
+    const [a,b]=nb[Math.floor(rng()*nb.length)];S.x=a;S.y=b;
+  }else if(alg==='tabu'){
+    let bv=-Infinity,bl=[];
+    for(const [a,b] of nb){
+      const k=a+','+b,isTabu=(S.tabu.get(k)||0)>S.t;
+      const v=lv(a,b);
+      if(isTabu&&!(v>S.best))continue;           /* aspiration: allow if new best */
+      if(v>bv){bv=v;bl=[[a,b]]}else if(v===bv)bl.push([a,b]);
+    }
+    if(!bl.length){S.stuck=true;return S}
+    S.tabu.set(S.x+','+S.y,S.t+o.tenure);        /* forbid going back to the place we leave */
+    const [a,b]=bl[Math.floor(rng()*bl.length)];S.x=a;S.y=b;
+  }
+  const v=lv(S.x,S.y);
+  if(v>S.best){S.best=v;S.bx=S.x;S.by=S.y}
+  S.trail.push(S.jump?null:[S.x,S.y]);if(S.jump){S.trail.push([S.x,S.y]);S.jump=false}
+  S.evals+=0;
+  return S;
+}
+/* why did hill climbing stop here? */
+function classifyStuck(x,y){
+  const cur=lv(x,y),n4=neighbours(x,y,false),n8=neighbours(x,y,true);
+  if(cur>=GLOBAL_MAX-0.5)return {kind:'global',label:'Global maximum reached'};
+  const flat=n4.some(([a,b])=>Math.abs(lv(a,b)-cur)<1e-9);
+  if(flat)return {kind:'plateau',label:'Stuck on a plateau: every neighbour has the same value, so no neighbour is better'};
+  if(n8.some(([a,b])=>lv(a,b)>cur+1e-9))return {kind:'ridge',label:'Stuck on a ridge: the uphill direction is diagonal, but the allowed moves are not'};
+  return {kind:'local',label:'Stuck at a local maximum: all neighbours are lower'+''};
+}
+/* benchmark: equal evaluation budget (number of moves) */
+function lsRun(alg,o,moves,rng){
+  const S=lsInit(Math.floor(rng()*GS),Math.floor(rng()*GS));
+  for(let i=0;i<moves&&!S.stuck;i++)lsStep(S,alg,o,rng);
+  return S;
+}
+/* ===================== UI CORE ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=2)=>Number(v).toFixed(d);
+let SEED=(Date.now()>>>0)%100000;
+const RNG=()=>mulberry32(SEED=(SEED*1664525+1013904223)>>>0);
+function bitsHTML(x,o={}){let s='<span class="bits">';for(let j=0;j<x.length;j++){let c=x[j]?'b1':'';if(o.cut===j+1&&j<x.length-1)c+=' cut';if(o.flip&&o.flip.includes(j))c+=' flip';if(o.blk&&j>=o.blk[0]&&j<o.blk[1])c+=' blk';s+=`<i class="${c}">${x[j]}</i>`}return s+'</span>'}
+function slider(id,label,min,max,step,val,unit=''){return `<label class="ctl">${label}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}-o">${val}${unit}</output></label>`}
+function onRange(root,id,fn,unit=''){const el=$('#'+id,root),o=$('#'+id+'-o',root);const f=()=>{o.textContent=el.value+unit;fn(+el.value)};el.addEventListener('input',f);return el}
+function setRange(root,id,v,unit=''){const el=$('#'+id,root);el.value=v;$('#'+id+'-o',root).textContent=v+unit}
+
+/* ---- simple SVG line chart with hover readout ---- */
+function lineChart(host,o){
+  const W=560,H=o.h||230,ml=42,mr=14,mt=10,mb=34,pw=W-ml-mr,ph=H-mt-mb;
+  const n=Math.max(...o.series.map(s=>s.data.length)),xmax=o.xmax||Math.max(1,n-1);
+  const ymin=o.ymin??0,ymax=o.ymax??Math.max(...o.series.flatMap(s=>s.data.filter(v=>v!=null)))*1.05;
+  const X=i=>ml+pw*i/xmax,Y=v=>mt+ph*(1-(v-ymin)/(ymax-ymin||1));
+  let g='';
+  const yt=5;for(let k=0;k<=yt;k++){const v=ymin+(ymax-ymin)*k/yt,y=Y(v);g+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" style="stroke:var(--line)" stroke-width="1"/><text x="${ml-6}" y="${y+4}" text-anchor="end">${o.yfmt?o.yfmt(v):(Math.abs(ymax-ymin)>=10?v.toFixed(0):v.toFixed(1))}</text>`}
+  const xt=Math.min(6,xmax);for(let k=0;k<=xt;k++){const v=Math.round(xmax*k/xt),x=X(v);g+=`<text x="${x}" y="${H-mb+16}" text-anchor="middle">${v}</text>`}
+  g+=`<text x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${o.xlab||''}</text>`;
+  g+=`<text transform="translate(11 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${o.ylab||''}</text>`;
+  if(o.hline!=null)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(o.hline)}" y2="${Y(o.hline)}" style="stroke:var(--ink-3)" stroke-dasharray="4 4"/><text x="${W-mr}" y="${Y(o.hline)-4}" text-anchor="end">${o.hlab||''}</text>`;
+  for(const s of o.series){
+    let d='';s.data.forEach((v,i)=>{if(v==null)return;d+=(d&&s.data[i-1]!=null?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)});
+    g+=`<path d="${d}" fill="none" style="stroke:var(${s.color})" stroke-width="2.2" ${s.dash?'stroke-dasharray="6 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    const li=s.data.length-1;if(s.data[li]!=null&&o.endDots!==false)g+=`<circle cx="${X(li)}" cy="${Y(s.data[li])}" r="3.5" style="fill:var(${s.color});stroke:var(--surface)" stroke-width="2"/>`;
+  }
+  g+=`<line id="cx" x1="0" x2="0" y1="${mt}" y2="${mt+ph}" style="stroke:var(--ink-3)" stroke-width="1" visibility="hidden"/>`;
+  host.classList.add('chart');
+  host.innerHTML=`<div class="legend">${o.series.map(s=>`<span><i style="background:var(${s.color})"></i>${s.name}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title||'chart'}">${g}</svg><div class="tt">&nbsp;</div>`;
+  const svg=$('svg',host),cx=$('#cx',host),tt=$('.tt',host);
+  const mv=e=>{const r=svg.getBoundingClientRect(),px=((e.touches?e.touches[0].clientX:e.clientX)-r.left)*W/r.width;const i=Math.max(0,Math.min(n-1,Math.round((px-ml)/pw*xmax)));cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('visibility','visible');
+    tt.textContent=(o.xname||'x')+' '+i+'   '+o.series.map(s=>s.name+' '+(s.data[i]==null?'-':(+s.data[i]).toFixed(o.dec??2))).join('   ')};
+  svg.addEventListener('mousemove',mv);svg.addEventListener('touchmove',mv,{passive:true});
+}
+function barRows(host,rows,o={}){host.innerHTML=rows.map(r=>`<div class="bar"><div>${r.label}</div><div class="tr"><div class="fl" style="width:${Math.max(0,Math.min(100,r.pct))}%;background:var(${r.color})"></div>${r.mark!=null?`<div class="th" style="left:${r.mark}%"></div>`:''}</div><div class="val">${r.text}</div></div>`).join('')}
+
+/* ---- tab framework ---- */
+const TABS=[];
+function addTab(t){TABS.push(t)}
+function buildTabs(){
+  const pn=$('#panels');
+  for(const t of TABS){
+    const b=document.createElement('button');b.className='tab';b.role='tab';b.id='tab-'+t.id;b.textContent=t.label;b.setAttribute('aria-selected','false');b.setAttribute('aria-controls','p-'+t.id);
+    b.onclick=()=>{location.hash=t.id};$(t.rail==='A'?'#railA':'#railB').appendChild(b);
+    const s=document.createElement('section');s.className='panel';s.id='p-'+t.id;s.hidden=true;s.setAttribute('role','tabpanel');
+    s.innerHTML=`<div class="qbox"><div class="qtag">${t.tag}</div><h2 class="qtext">${t.q}</h2>${t.sub?`<div class="muted small">${t.sub}</div>`:''}<ul class="try">${t.try.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="lab" id="lab-${t.id}"></div><details class="ans"><summary>Model answer</summary>${t.ans}</details>`;
+    pn.appendChild(s);
+  }
+  const show=()=>{const id=(location.hash||'').slice(1);const t=TABS.find(x=>x.id===id)||TABS[0];
+    TABS.forEach(x=>{const on=x===t;$('#p-'+x.id).hidden=!on;$('#tab-'+x.id).setAttribute('aria-selected',on)});
+    if(!t.ready){t.ready=true;t.init($('#lab-'+t.id))}
+    else if(t.onShow)t.onShow();
+    $('#tab-'+t.id).scrollIntoView({block:'nearest',inline:'center'})};
+  addEventListener('hashchange',show);show();
+}
+/* ===================== Q1: GA vs EDA ===================== */
+addTab({id:'q1',rail:'A',label:'Q1 GA vs EDA',tag:'Section A · Question 1',
+q:'How does EDA differ from a traditional Genetic Algorithm (GA)?',
+try:['Press <b>Make a child</b> on both sides several times. Compare <i>how</i> each one builds a new string from the same four selected parents.','Raise the <b>mutation rate</b> and watch the red bits in the GA child.','Press <b>Race them</b>. Both climb, so the difference is the method, not the outcome.'],
+ans:`<p><b>An EDA replaces crossover and mutation with "learn a probability model, then sample it".</b> Selection and replacement are the same in both.</p><ul><li><b>GA:</b> offspring come from crossover and mutation applied to individuals. The population itself is carried to the next generation.</li><li><b>EDA:</b> offspring are sampled from a probability distribution learned from the selected individuals. The model is carried over.</li><li>GA dependencies between variables are implicit and crossover can break them. An EDA can model them explicitly.</li><li>A GA needs crossover/mutation types and rates tuned. An EDA needs a model type, selection size and sample size.</li><li>The GA searches the space of solutions. The EDA searches the space of probability distributions.</li></ul>`,
+init(el){
+  const L=10,N=8,K=4;let rng=RNG(),pop,fit,sel,p;
+  el.innerHTML=`
+  <div class="card"><h3>Selected parents (best 4 of 8, bit strings of length 10, fitness = number of 1s)</h3><div id="q1-sel"></div>
+    <div class="controls" style="margin-top:8px"><button class="btn" id="q1-new">New random population</button></div></div>
+  <div class="grid2">
+    <div class="card"><h3><span class="sw" style="background:var(--orange)"></span>Genetic Algorithm: crossover + mutation</h3>
+      <div class="controls">${slider('q1-pm','Mutation rate',0,30,1,5,'%')}<button class="btn orange" id="q1-ga">Make a child</button></div>
+      <div id="q1-gao" style="margin-top:10px"><span class="muted small">Press the button.</span></div></div>
+    <div class="card"><h3><span class="sw" style="background:var(--blue)"></span>EDA: learn a model, then sample</h3>
+      <div class="controls"><button class="btn primary" id="q1-eda">Make a child</button></div>
+      <div id="q1-edao" style="margin-top:10px"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>The two loops</h3>
+      <div class="flow"><b class="small" style="width:34px">GA</b><span class="n">Population</span><span class="a">→</span><span class="n">Selection</span><span class="a">→</span><span class="n hot-o">Crossover</span><span class="a">→</span><span class="n hot-o">Mutation</span><span class="a">→</span><span class="n">New population</span></div>
+      <div class="flow" style="margin-top:8px"><b class="small" style="width:34px">EDA</b><span class="n">Population</span><span class="a">→</span><span class="n">Selection</span><span class="a">→</span><span class="n hot-b">Build model</span><span class="a">→</span><span class="n hot-b">Sample model</span><span class="a">→</span><span class="n">New population</span></div>
+      <p class="small muted">Only the shaded variation step differs.</p></div>
+    <div class="card"><h3>Race on OneMax (30 bits, population 60)</h3><div class="controls"><button class="btn" id="q1-race">Race them</button></div><div id="q1-chart" style="margin-top:6px"></div></div>
+  </div>
+  <div class="card scroll"><h3>Aspect by aspect</h3><table class="t"><tr><th>Aspect</th><th>Genetic Algorithm</th><th>EDA</th></tr>
+   <tr><td>Creating offspring</td><td>Crossover and mutation on individuals</td><td>Sampling from a learned distribution</td></tr>
+   <tr><td>What is carried over</td><td>The population itself</td><td>A model of the good solutions</td></tr>
+   <tr><td>Variable dependencies</td><td>Implicit, may be broken by crossover</td><td>Modelled explicitly (can be learned)</td></tr>
+   <tr><td>Things to tune</td><td>Crossover/mutation type and rates</td><td>Model type, selection and sample size</td></tr>
+   <tr><td>Search happens in</td><td>Space of solutions</td><td>Space of probability distributions</td></tr></table></div>`;
+  const pmEl=onRange(el,'q1-pm',()=>{},'%');
+  function fresh(){pop=randPop(N,L,rng);fit=pop.map(x=>x.reduce((a,b)=>a+b,0));sel=orderBest(fit).slice(0,K);p=umdaModel(pop,sel);
+    $('#q1-sel',el).innerHTML=sel.map(i=>`<div class="line"><span class="who">Parent ${i+1}</span>${bitsHTML(pop[i])}<span class="pill">f = ${fit[i]}</span></div>`).join('');
+    $('#q1-gao',el).innerHTML='<span class="muted small">Press the button.</span>';
+    $('#q1-edao',el).innerHTML=`<div class="line"><span class="who">Model p(xj=1)</span><span class="small muted">built from the 4 parents</span></div>`+pRow(p)+'<span class="muted small">Press the button to sample a child.</span>'}
+  function pRow(p){return `<div class="scroll"><table class="t bt"><tr><th></th>${p.map((_,j)=>`<th>x${j+1}</th>`).join('')}</tr><tr><td>p</td>${p.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr></table></div>`}
+  $('#q1-new',el).onclick=fresh;
+  $('#q1-ga',el).onclick=()=>{
+    const pm=pmEl.value/100,a=Math.floor(rng()*K);let b=Math.floor(rng()*K);if(b===a)b=(b+1)%K;
+    const A=pop[sel[a]],B=pop[sel[b]],k=1+Math.floor(rng()*(L-1)),c=new Uint8Array(L);
+    for(let j=0;j<L;j++)c[j]=j<k?A[j]:B[j];const c2=c.slice(),fl=[];
+    for(let j=0;j<L;j++)if(rng()<pm){c2[j]^=1;fl.push(j)}
+    $('#q1-gao',el).innerHTML=`<div class="line"><span class="who">Parent A</span>${bitsHTML(A,{cut:k})}</div><div class="line"><span class="who">Parent B</span>${bitsHTML(B,{cut:k})}</div>
+    <div class="line"><span class="who">One-point cut</span><span class="small muted">after bit ${k}: take A before the cut, B after it</span></div>
+    <div class="line"><span class="who">Child</span>${bitsHTML(c)}</div>
+    <div class="line"><span class="who">Mutation</span>${bitsHTML(c2,{flip:fl})}<span class="pill ${fl.length?'bad':''}">${fl.length?fl.length+' bit'+(fl.length>1?'s':'')+' flipped':'no flips'}</span></div>
+    <div class="line"><span class="who">Fitness</span><span class="pill good">f = ${c2.reduce((a,b)=>a+b,0)}</span></div>`};
+  $('#q1-eda',el).onclick=()=>{
+    const u=p.map(()=>rng()),x=new Uint8Array(p.map((v,j)=>u[j]<v?1:0));
+    $('#q1-edao',el).innerHTML=`<div class="scroll"><table class="t bt"><tr><th></th>${p.map((_,j)=>`<th>x${j+1}</th>`).join('')}</tr>
+    <tr><td>p</td>${p.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr><tr><td>random u</td>${u.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>u &lt; p ?</td>${u.map((v,j)=>`<td class="${x[j]?'hit':''}">${x[j]?'yes':'no'}</td>`).join('')}</tr></table></div>
+    <div class="line"><span class="who">Child</span>${bitsHTML(x)}<span class="pill good">f = ${x.reduce((a,b)=>a+b,0)}</span></div>
+    <p class="small muted" style="margin:6px 0 0">No parents are cut and pasted. Each bit is drawn from the model: set it to 1 when u &lt; p.</p>`};
+  $('#q1-race',el).onclick=()=>{
+    const r=RNG(),pr=makeProblem('onemax',6,false,r);
+    const ga=runBinary('ga',pr,60,30,{cx:'one'},r),ed=runBinary('umda',pr,60,30,{},r);
+    lineChart($('#q1-chart',el),{series:[{name:'GA (average fitness)',color:'--orange',data:ga.hist.map(h=>h.avg)},{name:'EDA / UMDA (average fitness)',color:'--blue',data:ed.hist.map(h=>h.avg)}],ymin:10,ymax:30,xlab:'generation',ylab:'average fitness',xname:'gen',hline:30,hlab:'optimum'})};
+  fresh();$('#q1-race',el).click();
+}});
+
+/* ===================== Q2: procedure stepper ===================== */
+addTab({id:'q2',rail:'A',label:'Q2 Procedure',tag:'Section A · Question 2',
+q:'Outline the general procedure (steps) of an Estimation of Distribution Algorithm.',
+try:['Press <b>Load tutorial example</b> to get the same 8-bit population as the answer slides, then press <b>Next step</b> and read each explanation.','At <b>Build model</b>, check the p row by hand: count the 1s in a column of the highlighted rows and divide by 4.','Press <b>Next step</b> past <b>Replace</b>. The loop restarts at Evaluate with the new population.','Change population size N or selection size K, then <b>Reset</b>.'],
+ans:`<ol><li><b>Initialise:</b> generate N random candidate solutions.</li><li><b>Evaluate:</b> compute the fitness of each.</li><li><b>Select:</b> keep the K best (truncation, tournament, ...).</li><li><b>Build model:</b> estimate a probability distribution from the K selected solutions.</li><li><b>Sample:</b> draw N new solutions from the model.</li><li><b>Replace / test:</b> the new solutions form the new population. Stop if the criterion is met, otherwise go back to step 2.</li></ol><p>Termination: maximum generations, model converged, or target fitness reached.</p>`,
+init(el){
+  const NAMES=['Initialise','Evaluate','Select','Build model','Sample','Replace / test'];
+  const EX=['00101111','00101101','10010000','10100110','10011010','01011011','11010110','11010011'].map(s=>Uint8Array.from(s,Number));
+  const EXU=[0.49,0.03,0.04,0.70,0.98,0.59,0.39,0.17];
+  let rng=RNG(),S,auto=null;
+  el.innerHTML=`<div class="card"><div class="controls">
+    ${slider('q2-n','Population N',4,16,1,8)}${slider('q2-k','Selected K',2,8,1,4)}${slider('q2-l','Bits',6,12,1,8)}
+    <button class="btn primary" id="q2-next">Next step</button><button class="btn" id="q2-auto">Auto-play</button><button class="btn" id="q2-reset">Reset</button><button class="btn" id="q2-ex">Load tutorial example</button></div></div>
+    <div class="card"><div class="steps" id="q2-steps"></div><div class="explain" id="q2-ex-t" style="margin-top:10px"></div></div>
+    <div class="card scroll" id="q2-main"></div>
+    <div class="card"><h3>Generation log</h3><div id="q2-log" class="small muted">Nothing yet.</div></div>`;
+  const nEl=onRange(el,'q2-n',()=>reset()),kEl=onRange(el,'q2-k',()=>reset()),lEl=onRange(el,'q2-l',()=>reset());
+  function reset(ex){stopAuto();S={gen:0,stage:0,pop:null,fit:null,sel:null,sums:null,p:null,newPop:null,newFit:null,u:null,x1:null,log:[],ex:!!ex};
+    if(S.ex){setRange(el,'q2-n',8);setRange(el,'q2-k',4);setRange(el,'q2-l',8);S.pop=EX.map(x=>x.slice());S.stage=1}
+    S.N=+nEl.value;S.K=Math.min(+kEl.value,S.N);S.L=+lEl.value;render()}
+  const fitOf=x=>x.reduce((a,b)=>a+b,0);
+  function next(){
+    if(S.stage===0){S.pop=randPop(S.N,S.L,rng);S.stage=1}
+    else if(S.stage===1){S.fit=S.pop.map(fitOf);S.stage=2;S.log.push(`Gen ${S.gen}: average ${fmt(S.fit.reduce((a,b)=>a+b,0)/S.N)}, best ${Math.max(...S.fit)}`)}
+    else if(S.stage===2){S.sel=orderBest(S.fit).slice(0,S.K);S.stage=3}
+    else if(S.stage===3){S.sums=Array.from({length:S.L},(_,j)=>S.sel.reduce((a,i)=>a+S.pop[i][j],0));S.p=S.sums.map(v=>v/S.K);S.stage=4}
+    else if(S.stage===4){
+      S.newPop=[];for(let i=0;i<S.N;i++){const x=new Uint8Array(S.L);for(let j=0;j<S.L;j++){const u=(i===0&&S.ex&&S.gen===0)?EXU[j]:rng();if(i===0){(S.u=S.u||[])[j]=u}x[j]=u<S.p[j]?1:0}S.newPop.push(x)}
+      S.newFit=S.newPop.map(fitOf);S.stage=5}
+    else if(S.stage===5){S.stage=6}
+    else{S.pop=S.newPop;S.fit=S.newFit;S.gen++;S.u=null;S.stage=2;S.sel=null;S.p=null;S.log.push(`Gen ${S.gen}: average ${fmt(S.fit.reduce((a,b)=>a+b,0)/S.N)}, best ${Math.max(...S.fit)}`)}
+    render()}
+  function stopAuto(){if(auto){clearInterval(auto);auto=null}const b=$('#q2-auto',el);if(b)b.textContent='Auto-play'}
+  $('#q2-next',el).onclick=next;$('#q2-reset',el).onclick=()=>reset();$('#q2-ex',el).onclick=()=>reset(true);
+  $('#q2-auto',el).onclick=function(){if(auto){stopAuto()}else{this.textContent='Pause';auto=setInterval(next,1300)}};
+  const WHY=[
+   'Press <b>Next step</b> to start. Step 1 creates N random bit strings.',
+   '<b>Step 1, Initialise.</b> N random bit strings. Nothing is known about quality yet.',
+   '<b>Step 2, Evaluate.</b> Fitness is computed for every string. Here f(x) = number of 1s (OneMax), so the best possible string is all 1s.',
+   '<b>Step 3, Select.</b> Keep the K best strings (shaded). Ties are resolved by order. Only these shape the model.',
+   '<b>Step 4, Build model.</b> For each bit position j, estimate p<sub>j</sub> = P(x<sub>j</sub> = 1) = (number of 1s in column j among the K selected) / K. UMDA treats bits as independent, so the whole model is these numbers.',
+   '<b>Step 5, Sample.</b> For each new string and each bit, draw a random u in [0,1) and set x<sub>j</sub> = 1 if u &lt; p<sub>j</sub>. Repeat N times.',
+   '<b>Step 6, Replace / test.</b> The sampled strings become the new population. Stop if the criterion is met, otherwise go back to Step 2.'];
+  function render(){
+    $('#q2-steps',el).innerHTML=NAMES.map((n,i)=>`<span class="step ${S.stage===i+1?'on':(S.stage>i+1?'done':'')}">${i+1} ${n}</span>`).join('')+`<span class="pill" style="align-self:center">generation ${S.gen}</span>`;
+    $('#q2-ex-t',el).innerHTML=WHY[S.stage]+(S.ex&&S.gen===0&&S.stage===5?' <i>(The first string uses the tutorial\'s random numbers.)</i>':'');
+    $('#q2-next',el).textContent=S.stage===6?'Next step: start generation '+(S.gen+1):'Next step'+(S.stage<6?': '+NAMES[S.stage]:'');
+    const hasF=S.stage>=2,L=S.L,N=S.N;
+    if(!S.pop){$('#q2-main',el).innerHTML='<p class="muted">No population yet.</p>';return}
+    let h=`<table class="t bt"><tr><th>#</th>${Array.from({length:L},(_,j)=>`<th>x${j+1}</th>`).join('')}<th>f</th></tr>`;
+    S.pop.forEach((x,i)=>{const cls=S.sel?(S.sel.includes(i)?'sel':'dim'):'';h+=`<tr class="${cls}"><td>${i+1}</td>${[...x].map(v=>`<td>${v}</td>`).join('')}<td>${hasF?S.fit[i]:'?'}</td></tr>`});
+    if(S.stage>=4){h+=`<tr><td>Σ 1s</td>${S.sums.map(v=>`<td>${v}</td>`).join('')}<td></td></tr><tr><td>p<sub>j</sub></td>${S.p.map(v=>`<td class="hit"><b>${fmt(v)}</b></td>`).join('')}<td></td></tr>`}
+    h+='</table>';
+    if(hasF){const a=S.fit.reduce((s,v)=>s+v,0)/N;h+=`<div class="stats" style="margin-top:10px"><div class="stat"><div class="k">Average fitness</div><div class="n">${fmt(a)}</div></div><div class="stat"><div class="k">Best fitness</div><div class="n">${Math.max(...S.fit)}</div></div></div>`}
+    if(S.stage>=5){
+      h+=`<h3 style="margin:16px 0 6px">New population sampled from the model</h3><table class="t bt"><tr><th>#</th>${Array.from({length:L},(_,j)=>`<th>x${j+1}</th>`).join('')}<th>f</th></tr>`;
+      S.newPop.forEach((x,i)=>{h+=`<tr><td>${i+1}</td>${[...x].map(v=>`<td>${v}</td>`).join('')}<td>${S.newFit[i]}</td></tr>`});h+='</table>';
+      h+=`<h3 style="margin:16px 0 6px">How string 1 was drawn</h3><table class="t bt"><tr><th></th>${Array.from({length:L},(_,j)=>`<th>x${j+1}</th>`).join('')}</tr><tr><td>p<sub>j</sub></td>${S.p.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr><tr><td>random u</td>${S.u.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr><tr><td>x<sub>j</sub></td>${[...S.newPop[0]].map(v=>`<td class="${v?'hit':''}">${v}</td>`).join('')}</tr></table>`}
+    if(S.stage===6){const a0=S.fit.reduce((s,v)=>s+v,0)/N,a1=S.newFit.reduce((s,v)=>s+v,0)/N;
+      h+=`<div class="stats" style="margin-top:14px"><div class="stat"><div class="k">Average fitness</div><div class="n">${fmt(a0)} → ${fmt(a1)}</div></div><div class="stat"><div class="k">Best fitness</div><div class="n">${Math.max(...S.fit)} → ${Math.max(...S.newFit)}</div></div></div><p class="small muted">Fitness can rise with no crossover and no mutation. Only the model changed.</p>`}
+    $('#q2-main',el).innerHTML=h;
+    $('#q2-log',el).innerHTML=S.log.length?S.log.slice(-8).join('<br>'):'Nothing yet.'}
+  reset(true);
+}});
+/* ===================== Q3: role of the distribution ===================== */
+function heatColor(p){const a=[232,238,247],b=[42,120,214];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*p)).join(',')})`}
+addTab({id:'q3',rail:'A',label:'Q3 The distribution',tag:'Section A · Question 3',
+q:'What role does the probability distribution play in an EDA?',
+try:['Press <b>Run</b>. Each heat-map row is the model p<sub>j</sub> at one generation. Pale = P(1) near 0, deep blue = near 1. Watch it move from 0.5 (explore) to 0 or 1 (exploit).','In <b>Use the model as a generator</b>, drag the p sliders and sample strings. The model alone decides what gets created.','Press <b>Tiny population</b> then <b>Run</b> a few times. Some bits lock at 0 and can never come back. This is premature convergence.','Set <b>learning rate</b> below 1 (PBIL-style smoothing) or tick <b>keep p inside 0.02 to 0.98</b> to see it recover.'],
+ans:`<p>The distribution is the heart of an EDA.</p><ul><li><b>Memory:</b> it summarises the best solutions found so far.</li><li><b>Generator:</b> new solutions are sampled from it, replacing crossover and mutation.</li><li><b>Controls the search:</b> values near 0.5 explore, values near 0 or 1 exploit.</li><li><b>Captures structure:</b> richer models also encode dependencies between variables.</li></ul>`,
+init(el){
+  let rng=RNG(),run=null,timer=null,maxGen=60;
+  el.innerHTML=`<div class="card"><div class="controls">${slider('q3-l','Bits',10,40,2,20)}${slider('q3-n','Population N',8,200,2,40)}${slider('q3-k','Selected K (% of N)',10,80,5,50,'%')}${slider('q3-a','Learning rate',0.1,1,0.05,1)}
+    <label class="chk"><input type="checkbox" id="q3-c"> keep p inside 0.02 to 0.98</label>
+    <button class="btn primary" id="q3-run">Run</button><button class="btn" id="q3-step">One generation</button><button class="btn" id="q3-reset">Reset</button><button class="btn" id="q3-tiny">Tiny population</button></div></div>
+  <div class="grid2"><div class="card"><h3>Model p<sub>j</sub> per generation (one row each)</h3><canvas id="q3-heat" width="520" height="300"></canvas>
+     <div class="small muted" style="margin-top:6px">columns = bits x1 ... xL, rows = generations (top is the first model)</div></div>
+   <div class="card"><h3>Fitness and model certainty</h3><div id="q3-chart"></div><div class="stats" id="q3-stats" style="margin-top:8px"></div><div class="small" id="q3-msg" style="margin-top:8px"></div></div></div>
+  <div class="card"><h3>Use the model as a generator</h3><p class="small muted" style="margin-top:0">Eight bits. Drag each p<sub>j</sub>, then sample. Expected fitness = sum of the p<sub>j</sub>.</p>
+    <div class="p-sliders" id="q3-ps"></div><div class="chips" style="margin:8px 0"><button class="btn" data-pp="0.5">All 0.5 (explore)</button><button class="btn" data-pp="0.85">All 0.85</button><button class="btn" data-pp="1">All 1 (exploit)</button><button class="btn" data-pp="mix">Mixed</button></div>
+    <div class="controls"><button class="btn primary" id="q3-samp">Sample 8 strings</button><span class="stat"><span class="k">Expected fitness</span> <span class="n" id="q3-exp">4.0</span></span></div><div id="q3-so" style="margin-top:8px"></div></div>`;
+  const lEl=onRange(el,'q3-l',()=>reset()),nEl=onRange(el,'q3-n',()=>reset()),kEl=onRange(el,'q3-k',()=>reset(),'%'),aEl=onRange(el,'q3-a',()=>reset());
+  const cEl=$('#q3-c',el);cEl.onchange=()=>reset();
+  const cv=$('#q3-heat',el),ctx=cv.getContext('2d');
+  function reset(){stop();run=null;draw();info()}
+  function init(){const L=+lEl.value,N=+nEl.value,P=randPop(N,L,rng),pr=makeProblem('onemax',L/5,false,rng);
+    run={L,N,P,f:pr.f,fit:P.map(pr.f),pHist:[],hist:[],cert:[],pPrev:new Array(L).fill(0.5),opt:L};run.hist.push(stats(run.fit));run.cert.push(0)}
+  function step(){
+    if(!run)init();
+    const K=Math.max(2,Math.round(run.N*kEl.value/100)),r=umdaStep(run.P,run.fit,run.N,K,run.pPrev,+aEl.value,cEl.checked,rng);
+    run.pHist.push(r.p);run.pPrev=r.p;run.P=r.newPop;run.fit=run.P.map(run.f);run.hist.push(stats(run.fit));
+    run.cert.push(r.p.reduce((a,v)=>a+Math.abs(2*v-1),0)/run.L);
+    draw();info();
+    const done=run.pHist.length>=maxGen||r.p.every(v=>v<0.005||v>0.995);if(done)stop()}
+  function stop(){if(timer){clearInterval(timer);timer=null}$('#q3-run',el).textContent='Run'}
+  $('#q3-run',el).onclick=function(){if(timer){stop();return}this.textContent='Pause';timer=setInterval(step,260)};
+  $('#q3-step',el).onclick=step;$('#q3-reset',el).onclick=reset;
+  $('#q3-tiny',el).onclick=()=>{setRange(el,'q3-n',10);setRange(el,'q3-k',20,'%');setRange(el,'q3-a',1);cEl.checked=false;reset();$('#q3-run',el).click()};
+  function draw(){
+    const L=run?run.L:+lEl.value,rows=run?run.pHist.length:0,ml=34,W=520,cw=(W-ml)/L,ch=Math.max(4,Math.min(10,Math.floor(300/Math.max(rows,30)))),H=Math.max(120,Math.min(rows,maxGen)*ch+16);
+    cv.height=H;ctx.clearRect(0,0,W,H);ctx.fillStyle=css('--ink-3');ctx.font='11px IBM Plex Mono, monospace';
+    for(let g=0;g<rows;g++){for(let j=0;j<L;j++){ctx.fillStyle=heatColor(run.pHist[g][j]);ctx.fillRect(ml+j*cw,g*ch,cw-1,ch-1)}
+      if(g%5===0){ctx.fillStyle=css('--ink-3');ctx.fillText(String(g),2,g*ch+ch-1)}}
+    if(!rows){ctx.fillStyle=css('--ink-3');ctx.font='13px IBM Plex Sans, sans-serif';ctx.fillText('Press Run or One generation.',ml,40)}}
+  function info(){
+    if(!run){$('#q3-chart',el).innerHTML='<p class="muted small">No run yet.</p>';$('#q3-stats',el).innerHTML='';$('#q3-msg',el).textContent='';return}
+    lineChart($('#q3-chart',el),{series:[{name:'average fitness',color:'--blue',data:run.hist.map(h=>h.avg)},{name:'best fitness',color:'--aqua',data:run.hist.map(h=>h.best)},{name:'certainty (scaled to L)',color:'--orange',dash:true,data:run.cert.map(v=>v*run.L)}],ymin:0,ymax:run.L,xlab:'generation',ylab:'fitness',xname:'gen',hline:run.L,hlab:'optimum',h:210});
+    const c=run.cert[run.cert.length-1],last=run.hist[run.hist.length-1],pl=run.pHist[run.pHist.length-1]||[];
+    $('#q3-stats',el).innerHTML=`<div class="stat"><div class="k">Generation</div><div class="n">${run.hist.length-1}</div></div><div class="stat"><div class="k">Average</div><div class="n">${fmt(last.avg,1)}</div></div><div class="stat"><div class="k">Certainty</div><div class="n">${Math.round(c*100)}%</div></div>`;
+    const locked=pl.filter(v=>v<0.005).length;
+    $('#q3-msg',el).innerHTML=locked?`<span class="pill bad">${locked} bit${locked>1?'s':''} locked at 0</span> Their p is exactly 0, so they will never be sampled as 1 again and the optimum is out of reach.`:(c<0.35?'<span class="pill">exploring</span> p values are still near 0.5, so sampling is close to random.':(c<0.9?'<span class="pill">narrowing</span> the model is concentrating on bits that are 1 in good solutions.':'<span class="pill good">exploiting</span> p values are near 0 or 1, so sampling returns almost the same string.'))}
+  /* playground */
+  const ps=$('#q3-ps',el),pv=[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5];
+  ps.innerHTML=pv.map((v,j)=>`<div class="ps"><span id="q3-pv${j}">${fmt(v)}</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-j="${j}" aria-label="p of bit ${j+1}"><span>x${j+1}</span></div>`).join('');
+  const upd=()=>{$('#q3-exp',el).textContent=fmt(pv.reduce((a,b)=>a+b,0),1);pv.forEach((v,j)=>$('#q3-pv'+j,el).textContent=fmt(v))};
+  $$('input',ps).forEach(i=>i.oninput=()=>{pv[+i.dataset.j]=+i.value;upd()});
+  $$('[data-pp]',el).forEach(b=>b.onclick=()=>{const m=b.dataset.pp;pv.forEach((_,j)=>pv[j]=m==='mix'?[0.1,0.9,0.5,1,0,0.75,0.25,0.5][j]:+m);$$('input',ps).forEach((i,j)=>i.value=pv[j]);upd()});
+  $('#q3-samp',el).onclick=()=>{let h='',t=0;for(let i=0;i<8;i++){const x=pv.map(v=>rng()<v?1:0);t+=x.reduce((a,b)=>a+b,0);h+=`<div class="line"><span class="who">String ${i+1}</span>${bitsHTML(x)}<span class="pill">f = ${x.reduce((a,b)=>a+b,0)}</span></div>`}
+    $('#q3-so',el).innerHTML=h+`<div class="small muted">average of these 8: ${fmt(t/8,2)}</div>`};
+  draw();info();$('#q3-step',el).click();
+}});
+
+/* ===================== Q4: dependencies ===================== */
+addTab({id:'q4',rail:'A',label:'Q4 Advantages',tag:'Section A · Question 4',
+q:'Mention two advantages of EDAs over traditional evolutionary algorithms.',
+try:['<b>Advantage 1.</b> In the cut-and-paste demo, drag the cut inside the block 1-1-1 and see it break.','Raise the <b>block size</b> in the disruption test. Crossover and an independent (univariate) model both break larger blocks more often. A model that stores the block jointly never does.','<b>Advantage 2.</b> Open Q6 and look at the "what the model learned" panel: the learned groups reveal the structure of the problem.'],
+ans:`<ol><li><b>Captures variable dependencies.</b> Linked variables are modelled together, so good building blocks stay intact instead of being cut by crossover.</li><li><b>Simpler design, more insight.</b> There are no crossover or mutation operators to design and tune, and the learned model reveals the structure of the problem.</li></ol>`,
+init(el){
+  const rng=RNG();let cutMode='one',cut=2,mask=[1,0,1,0,0,1];
+  el.innerHTML=`<div class="card"><h3>Advantage 1, the tutorial's example: cut falls inside a linked block</h3>
+    <p class="small muted" style="margin-top:0">Parents carry the good block 1-1-1 (underlined). Parent A has it at x1-x3, Parent B at x4-x6.</p>
+    <div class="controls"><label class="ctl">Crossover<select id="q4-m"><option value="one">One-point</option><option value="uni">Uniform (random mask)</option></select></label><span id="q4-cw">${slider('q4-cut','Cut after bit',1,5,1,2)}</span><button class="btn" id="q4-mask" hidden>New random mask</button></div>
+    <div id="q4-demo" style="margin-top:8px"></div></div>
+   <div class="card"><h3>How often does a linked block survive? (20,000 children each)</h3>
+    <div class="controls">${slider('q4-L','String length',8,30,1,12)}${slider('q4-b','Block size',2,6,1,3)}</div>
+    <p class="small muted">Setup: half of the selected solutions carry the block as all 1s, half as all 0s, all other bits random. "Intact" means the child's block is copied whole from one of them.</p>
+    <div id="q4-bars"></div>
+    <p class="small muted" id="q4-note"></p></div>`;
+  const A=[1,1,1,0,0,0],B=[0,0,0,1,1,1];
+  function demo(){
+    let c;if(cutMode==='one')c=A.map((v,j)=>j<cut?v:B[j]);else c=A.map((v,j)=>mask[j]?v:B[j]);
+    const ok=(c[0]===c[1]&&c[1]===c[2]);
+    $('#q4-demo',el).innerHTML=`<div class="line"><span class="who">Parent A</span>${bitsHTML(A,{cut:cutMode==='one'?cut:0,blk:[0,3]})}</div><div class="line"><span class="who">Parent B</span>${bitsHTML(B,{cut:cutMode==='one'?cut:0,blk:[3,6]})}</div>
+    <div class="line"><span class="who">GA child</span>${bitsHTML(c,{blk:[0,3]})}<span class="pill ${ok&&c[0]===1?'good':'bad'}">block x1-x3 = ${c.slice(0,3).join('')}${ok&&c[0]===1?' intact':' broken'}</span></div>
+    ${cutMode==='uni'?`<div class="line"><span class="who">Mask</span>${bitsHTML(mask)}<span class="small muted">1 = take from A, 0 = take from B</span></div>`:''}
+    <div class="line"><span class="who">EDA child</span><span class="small">The model stores P(x1,x2,x3) jointly: 111 with p = 0.5 and 000 with p = 0.5. Any sampled child has either 111 or 000, never a mix.</span></div>`}
+  $('#q4-m',el).onchange=e=>{cutMode=e.target.value;$('#q4-cw',el).hidden=cutMode!=='one';$('#q4-mask',el).hidden=cutMode==='one';if(cutMode==='uni')mask=mask.map(()=>rng()<0.5?1:0);demo()};
+  onRange(el,'q4-cut',v=>{cut=v;demo()});
+  $('#q4-mask',el).onclick=()=>{mask=mask.map(()=>rng()<0.5?1:0);demo()};
+  function sim(){
+    const L=+$('#q4-L',el).value,b=+$('#q4-b',el).value,T=20000,start=Math.floor((L-b)/2);let one=0,uni=0,umd=0,joint=0;
+    const mk=(one1)=>{const x=Array.from({length:L},()=>rng()<0.5?1:0);for(let j=0;j<b;j++)x[start+j]=one1;return x};
+    const intact=x=>{let s=0;for(let j=0;j<b;j++)s+=x[start+j];return s===0||s===b};
+    for(let t=0;t<T;t++){
+      const a=mk(1),c=mk(0);let k=1+Math.floor(rng()*(L-1)),ch=a.map((v,j)=>j<k?v:c[j]);if(intact(ch))one++;
+      ch=a.map((v,j)=>rng()<0.5?v:c[j]);if(intact(ch))uni++;
+      ch=Array.from({length:L},(_,j)=>(j>=start&&j<start+b)?(rng()<0.5?1:0):(rng()<0.5?1:0));if(intact(ch))umd++;
+      joint++;}
+    const th1=1-(b-1)/(L-1),th2=1-Math.pow(0.5,b-1);
+    barRows($('#q4-bars',el),[
+      {label:'GA one-point crossover',pct:one/T*100,text:Math.round(one/T*100)+'%',color:'--orange',mark:th1*100},
+      {label:'GA uniform crossover',pct:uni/T*100,text:Math.round(uni/T*100)+'%',color:'--orange',mark:th2*100},
+      {label:'EDA, independent bits (UMDA)',pct:umd/T*100,text:Math.round(umd/T*100)+'%',color:'--violet',mark:th2*100},
+      {label:'EDA, block modelled jointly',pct:100,text:'100%',color:'--blue',mark:100}]);
+    $('#q4-note',el).innerHTML=`Black ticks are the exact values: one-point 1 − (b−1)/(L−1) = ${Math.round(th1*100)}%, uniform and independent bits 1 − 2<sup>1−b</sup> = ${Math.round(th2*100)}%. Note that an EDA with independent bits (UMDA) does <b>not</b> protect blocks. The advantage comes from a model that includes the dependency.`}
+  onRange(el,'q4-L',sim);onRange(el,'q4-b',sim);
+  demo();sim();
+}});
+/* ===================== Q5: EDA and machine learning ===================== */
+addTab({id:'q5',rail:'A',label:'Q5 Machine learning',tag:'Section A · Question 5',
+q:'Briefly explain the relationship between EDAs and machine learning.',
+try:['Press <b>Step</b> repeatedly. Filled dots are the selected "training data", the dashed ellipse is the learned Gaussian density, hollow dots are new samples drawn from it.','Choose <b>Tilted valley</b> with <b>independent</b> variables, then switch to <b>full covariance</b> and run again. A model with dependencies lines up with the valley.','Lower <b>variance inflation</b> to 1 and watch the model shrink too fast and stall far from the star. Inflation keeps the search exploring. Compare with the discrete case in Q2: same loop, only the model family changes.'],
+ans:`<p>An EDA is evolutionary search plus <b>density estimation / generative modelling</b> from machine learning.</p><ul><li>Selected good solutions play the role of <b>training data</b>.</li><li>Building the model is <b>learning a density model</b> from that data.</li><li>Sampling new solutions is <b>generating new samples</b> from the learned model.</li></ul><p>Model families used in EDAs, by increasing complexity: <b>univariate</b> (UMDA, PBIL), <b>bivariate</b> chains and trees (MIMIC, BMDA), <b>multivariate</b> Bayesian networks (BOA, EBNA, FDA).</p>`,
+init(el){
+  const rng=RNG(),R=6,SZ=460;let S=null;
+  const FN={sphere:{name:'Sphere',f:(x,y)=>(x-2)**2+(y+1.5)**2,opt:[2,-1.5]},
+    valley:{name:'Tilted valley',f:(x,y)=>{const u=(x+y)/Math.SQRT2,v=(x-y)/Math.SQRT2;return 0.04*(u-4.2)**2+6*v*v},opt:[2.97,2.97]}};
+  el.innerHTML=`<div class="card"><div class="controls"><label class="ctl">Problem (minimise f)<select id="q5-f"><option value="sphere">Sphere</option><option value="valley" selected>Tilted valley</option></select></label>
+    <label class="ctl">Model<select id="q5-m"><option value="diag">Independent variables (diagonal Gaussian)</option><option value="full">Full covariance (dependencies)</option></select></label>
+    ${slider('q5-n','Population N',20,200,10,60)}${slider('q5-k','Selected K',5,50,5,15)}${slider('q5-i','Variance inflation',1,3,0.25,2,'×')}
+    <button class="btn primary" id="q5-step">Step</button><button class="btn" id="q5-run">Run 25 steps</button><button class="btn" id="q5-reset">Reset</button></div></div>
+  <div class="grid2"><div class="card"><canvas id="q5-cv" width="${SZ}" height="${SZ}"></canvas>
+    <div class="legend" style="margin-top:6px"><span><i style="background:var(--blue)"></i>selected</span><span><i style="background:var(--ink-3)"></i>not selected</span><span><i style="background:var(--orange)"></i>new samples</span><span>★ optimum</span></div></div>
+   <div style="display:grid;gap:14px;align-content:start"><div class="card"><h3>Machine-learning view</h3><div class="flow" style="flex-direction:column;align-items:stretch" id="q5-map"></div></div>
+    <div class="card"><div class="stats" id="q5-st"></div><div class="small muted" id="q5-msg" style="margin-top:8px"></div></div></div></div>`;
+  const cv=$('#q5-cv',el),ctx=cv.getContext('2d');
+  const nEl=onRange(el,'q5-n',()=>reset()),kEl=onRange(el,'q5-k',()=>reset()),iEl=onRange(el,'q5-i',()=>reset(),'×');
+  $('#q5-f',el).onchange=reset;$('#q5-m',el).onchange=reset;
+  const px=x=>(x+R)/(2*R)*SZ,py=y=>(1-(y+R)/(2*R))*SZ;
+  let bg=null;
+  function makeBg(){const fn=FN[$('#q5-f',el).value],n=92,o=document.createElement('canvas');o.width=o.height=n;const c=o.getContext('2d'),im=c.createImageData(n,n);let mx=0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){mx=Math.max(mx,fn.f((i/n*2-1)*R,(1-j/n*2)*R))}
+    const dark=css('--bg').startsWith('#0')||css('--bg').startsWith('#1');
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=fn.f((i/n*2-1)*R,(1-j/n*2)*R),t=1-Math.min(1,Math.log(1+v)/Math.log(1+mx*0.6)),k=(j*n+i)*4;
+      const a=dark?[22,33,47]:[238,243,250],b=dark?[48,100,160]:[150,190,235];
+      im.data[k]=a[0]+(b[0]-a[0])*t;im.data[k+1]=a[1]+(b[1]-a[1])*t;im.data[k+2]=a[2]+(b[2]-a[2])*t;im.data[k+3]=255}
+    c.putImageData(im,0,0);bg=o}
+  function gauss(mu,C,n){const l11=Math.sqrt(C[0]),l21=C[1]/l11,l22=Math.sqrt(Math.max(C[2]-l21*l21,1e-10)),out=[];
+    for(let i=0;i<n;i++){const z1=randn(rng),z2=randn(rng);out.push([mu[0]+l11*z1,mu[1]+l21*z1+l22*z2])}return out}
+  function reset(){S=null;makeBg();draw();info()}
+  function step(){
+    const fn=FN[$('#q5-f',el).value],N=+nEl.value,K=Math.min(+kEl.value,N-2),full=$('#q5-m',el).value==='full';
+    if(!S){S={gen:0,pts:gauss([-3,3],[4,0,4],N),sel:[],mu:null,C:null,best:Infinity};S.pts.forEach(p=>S.best=Math.min(S.best,fn.f(p[0],p[1])));draw();info();return}
+    const fit=S.pts.map(p=>fn.f(p[0],p[1])),idx=fit.map((v,i)=>i).sort((a,b)=>fit[a]-fit[b]).slice(0,K);
+    const sel=idx.map(i=>S.pts[i]);let mx=0,my=0;sel.forEach(p=>{mx+=p[0];my+=p[1]});mx/=K;my/=K;
+    let a=0,b=0,c=0;sel.forEach(p=>{a+=(p[0]-mx)**2;b+=(p[0]-mx)*(p[1]-my);c+=(p[1]-my)**2});a/=K;b/=K;c/=K;const inf=+iEl.value;a=a*inf+1e-6;c=c*inf+1e-6;b=full?b*inf:0;
+    S.sel=idx;S.selPts=sel;S.old=S.pts;S.mu=[mx,my];S.C=[a,b,c];S.gen++;S.pts=gauss(S.mu,S.C,N);
+    S.pts.forEach(p=>S.best=Math.min(S.best,fn.f(p[0],p[1])));draw();info()}
+  $('#q5-step',el).onclick=step;$('#q5-reset',el).onclick=reset;
+  $('#q5-run',el).onclick=()=>{let i=0;const t=setInterval(()=>{step();if(++i>=25)clearInterval(t)},120)};
+  function draw(){
+    ctx.clearRect(0,0,SZ,SZ);if(!bg)makeBg();ctx.imageSmoothingEnabled=true;ctx.drawImage(bg,0,0,SZ,SZ);
+    const fn=FN[$('#q5-f',el).value];
+    ctx.strokeStyle=css('--line');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),SZ);ctx.moveTo(0,py(0));ctx.lineTo(SZ,py(0));ctx.stroke();
+    ctx.fillStyle=css('--ink');ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',px(fn.opt[0]),py(fn.opt[1]));
+    if(!S)return;
+    if(S.old){S.old.forEach((p,i)=>{if(S.sel.includes(i))return;ctx.fillStyle=css('--ink-3');ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(px(p[0]),py(p[1]),3,0,7);ctx.fill();ctx.globalAlpha=1});
+      S.selPts.forEach(p=>{ctx.fillStyle=css('--blue');ctx.beginPath();ctx.arc(px(p[0]),py(p[1]),4.5,0,7);ctx.fill()});
+      const [a,b,c]=S.C,th=0.5*Math.atan2(2*b,a-c),m=(a+c)/2,d=Math.sqrt(((a-c)/2)**2+b*b),l1=Math.sqrt(Math.max(m+d,1e-9)),l2=Math.sqrt(Math.max(m-d,1e-9));
+      ctx.strokeStyle=css('--blue');ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.ellipse(px(S.mu[0]),py(S.mu[1]),2*l1*SZ/(2*R),2*l2*SZ/(2*R),-th,0,7);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(px(S.mu[0])-6,py(S.mu[1]));ctx.lineTo(px(S.mu[0])+6,py(S.mu[1]));ctx.moveTo(px(S.mu[0]),py(S.mu[1])-6);ctx.lineTo(px(S.mu[0]),py(S.mu[1])+6);ctx.stroke()}
+    S.pts.forEach(p=>{ctx.strokeStyle=css('--orange');ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(px(p[0]),py(p[1]),3.2,0,7);ctx.stroke()})}
+  function info(){
+    const fn=FN[$('#q5-f',el).value];
+    $('#q5-map',el).innerHTML=[['Training data','selected good solutions (filled)'],['Learn a density model','fit a Gaussian: mean + covariance (dashed ellipse)'],['Generate new samples','draw N points from it (hollow)']].map(r=>`<div style="display:grid;grid-template-columns:130px 1fr;gap:8px"><span class="n hot-b">${r[0]}</span><span class="small muted" style="align-self:center">${r[1]}</span></div>`).join('');
+    if(!S){$('#q5-st',el).innerHTML='';$('#q5-msg',el).textContent='Press Step. The first press draws a random population.';return}
+    const dist=S.mu?Math.hypot(S.mu[0]-fn.opt[0],S.mu[1]-fn.opt[1]):null;
+    $('#q5-st',el).innerHTML=`<div class="stat"><div class="k">Generation</div><div class="n">${S.gen}</div></div><div class="stat"><div class="k">Best f</div><div class="n">${S.best<0.001?'0.000':fmt(S.best,3)}</div></div><div class="stat"><div class="k">Mean to optimum</div><div class="n">${dist==null?'-':fmt(dist,2)}</div></div>`;
+    $('#q5-msg',el).textContent=S.gen>0?`Model: mean (${fmt(S.mu[0])}, ${fmt(S.mu[1])}), covariance [${fmt(S.C[0])}, ${fmt(S.C[1])}; ${fmt(S.C[1])}, ${fmt(S.C[2])}]`:''}
+  reset();step();
+}});
+
+/* ===================== Q6: where EDAs win ===================== */
+addTab({id:'q6',rail:'A',label:'Q6 Where EDAs win',tag:'Section A · Question 6',
+q:'In what types of problems are EDAs expected to outperform traditional evolutionary algorithms?',
+try:['Choose <b>OneMax</b> and press <b>Run</b>. There are no interactions, so everything works and a plain GA is fine.','Choose <b>Trap-5</b> (deceptive blocks). UMDA is pulled to all-zeros. Then tick <b>shuffle which bits belong together</b>: crossover now cuts blocks apart.','Look at <b>What the model learned</b>. A model that learns dependencies (ECGA-style) rediscovers the blocks by itself.','Lower the population. Learning dependencies needs enough data, which is the price of a richer model.'],
+ans:`<p>EDAs are expected to win on:</p><ul><li><b>Strong variable interactions</b> (epistasis, deceptive problems).</li><li><b>Building-block problems</b> where crossover disrupts the blocks.</li><li><b>Large black-box problems with unknown structure</b> (for example Ising spin glass, MAXSAT).</li><li><b>Decomposable problems</b> such as scheduling or feature selection.</li></ul><p>Example: the 5-bit trap. Fitness rises as ones are removed but the optimum is 11111, so only a model of the 5 linked bits finds it.</p>`,
+init(el){
+  let busy=false,trapMode=true;
+  el.innerHTML=`<div class="card"><div class="controls"><label class="ctl">Problem<select id="q6-p"><option value="trap">Trap-5 (4 blocks, 20 bits)</option><option value="onemax">OneMax (20 bits)</option></select></label>
+    <label class="chk"><input type="checkbox" id="q6-s" checked> shuffle which bits belong together</label>
+    <label class="ctl">GA crossover<select id="q6-x"><option value="one">One-point</option><option value="uni">Uniform</option></select></label>
+    ${slider('q6-n','Population N',200,1500,100,1000)}<label class="ctl">Runs<select id="q6-r"><option value="1">1 run</option><option value="5" selected>5 runs</option><option value="10">10 runs</option></select></label>
+    <button class="btn primary" id="q6-go">Run all three</button></div></div>
+  <div class="grid2"><div class="card"><h3>Best fitness per generation (mean over runs)</h3><div id="q6-chart"><p class="muted small">Press Run.</p></div><div class="small" id="q6-prog" style="margin-top:6px"></div></div>
+   <div class="card"><h3>Runs that found the optimum</h3><div id="q6-bars"></div><div class="small muted" id="q6-note" style="margin-top:8px"></div></div></div>
+  <div class="grid2"><div class="card"><h3>The 5-bit trap function</h3><div id="q6-trap"></div><p class="small muted">The score rises as you remove 1s from 0 to 4, then jumps to the optimum only at 11111. Any search that follows the slope goes the wrong way.</p></div>
+   <div class="card"><h3>What the model learned (ECGA-style EDA)</h3><div id="q6-groups" class="small muted">Run with Trap-5 to see which bits the model grouped.</div></div></div>
+  <div class="card small muted"><b>Algorithms.</b> GA: tournament selection of 2, elitism, mutation 1/L. UMDA: independent bit model (Q2). ECGA-style EDA: tournament selection of 10, then a greedy search that merges bit groups while that shortens the description of the selected data, so groups of linked bits are found from the data alone. 40 generations per run.</div>`;
+  onRange(el,'q6-n',()=>{});
+  const probEl=$('#q6-p',el);
+  probEl.onchange=()=>{trapMode=probEl.value==='trap';$('#q6-s',el).disabled=!trapMode;drawTrap()};
+  function drawTrap(){const v=[4,3,2,1,0,5];barRows($('#q6-trap',el),v.map((f,u)=>({label:`${u} ones${u===5?' (optimum)':''}`,pct:f/5*100,text:'f = '+f,color:u===5?'--aqua':'--orange'})))}
+  drawTrap();
+  $('#q6-go',el).onclick=async()=>{
+    if(busy)return;busy=true;const btn=$('#q6-go',el);btn.disabled=true;
+    const kind=probEl.value,scr=$('#q6-s',el).checked&&kind==='trap',N=+$('#q6-n',el).value,runs=+$('#q6-r',el).value,cx=$('#q6-x',el).value,G=40,rng=RNG();
+    const algs=[['ga','GA','--orange'],['umda','UMDA (independent bits)','--violet'],['ecga','EDA with learned dependencies','--blue']];
+    const acc={ga:[],umda:[],ecga:[]},solved={ga:0,umda:0,ecga:0},fin={ga:0,umda:0,ecga:0};let lastGroups=null,lastPr=null;
+    for(let r=0;r<runs;r++){
+      const pr=makeProblem(kind,4,scr,rng);
+      for(const [a] of algs){
+        $('#q6-prog',el).textContent=`Run ${r+1} of ${runs}: ${a==='ga'?'GA':a==='umda'?'UMDA':'learning dependencies'}...`;await new Promise(z=>setTimeout(z,15));
+        const o=runBinary(a,pr,N,G,{cx,ts:10},rng);acc[a].push(o.hist.map(h=>h.best));if(o.solved>=0)solved[a]++;fin[a]+=o.final.best;
+        if(a==='ecga'){lastGroups=o.groups;lastPr=pr}}}
+    const mean=a=>Array.from({length:G+1},(_,g)=>acc[a].reduce((s,h)=>s+h[g],0)/runs);
+    const opt=kind==='trap'?20:20;
+    lineChart($('#q6-chart',el),{series:algs.map(([a,n,c])=>({name:n,color:c,data:mean(a)})),ymin:10,ymax:20,xlab:'generation',ylab:'best fitness',xname:'gen',hline:opt,hlab:'optimum',h:240,dec:1});
+    barRows($('#q6-bars',el),algs.map(([a,n,c])=>({label:n.replace(' (independent bits)',''),pct:solved[a]/runs*100,text:`${solved[a]} / ${runs}`,color:c})));
+    $('#q6-note',el).innerHTML=kind==='onemax'?'No interactions between bits: all three solve it. Richer models are not needed here and the GA is fine.'
+      :(`Final mean best fitness: GA ${fmt(fin.ga/runs,1)}, UMDA ${fmt(fin.umda/runs,1)}, learned-dependency EDA ${fmt(fin.ecga/runs,1)}. UMDA settles at 16 (every block all zeros, 4 per block) because on its own each bit looks better as 0.${scr?' With shuffled linkage a GA crossover keeps cutting blocks.':' With tightly packed blocks, one-point crossover can sometimes keep blocks together, so shuffle the bits to see the difference.'}`);
+    if(kind==='trap'&&lastGroups){
+      const tb=lastPr.groups.map(g=>g.slice().sort((a,b)=>a-b));const key=g=>g.join(',');const tset=new Set(tb.map(key));
+      $('#q6-groups',el).innerHTML=`<p style="margin-top:0">Bit groups the model discovered (last run, at the generation where it grouped the most). A <span class="pill good">green</span> chip is exactly one true trap block.</p><div class="chips">${lastGroups.filter(g=>g.length>1).map(g=>`<span class="chip" style="border-color:var(${tset.has(key(g))?'--good':'--line'});color:var(${tset.has(key(g))?'--good':'--ink-2'})">${g.map(i=>'x'+(i+1)).join(' ')}</span>`).join('')||'<span class="muted">none found</span>'}</div><p style="margin-bottom:4px"><b>True blocks</b> (unknown to the algorithm)</p><div class="chips">${tb.map(g=>`<span class="chip">${g.map(i=>'x'+(i+1)).join(' ')}</span>`).join('')}</div>`}
+    else $('#q6-groups',el).innerHTML='OneMax has no interactions, so there is nothing to learn. Choose Trap-5.';
+    $('#q6-prog',el).textContent='Done.';btn.disabled=false;busy=false};
+}});
+/* ===================== B1-B4: landscape lab ===================== */
+let RUGGED=false;function ensureLand(r){if(RUGGED!==r){RUGGED=r;setLandscape(r)}}
+addTab({id:'b1',rail:'B',label:'B1–B4 Landscape lab',tag:'Section B · Questions 1 to 4',
+q:'Local search: goal, limitation, hill-climbing, and where it gets stuck',
+sub:'B1 What is the primary goal of local search algorithms? · B2 What is the main limitation? · B3 What is Hill-Climbing? Explain its basic principle. · B4 Mention the places (in the search landscape) in which local search may get stuck.',
+try:['The map is a search landscape: each square is a solution, brighter = higher value. Pick <b>Hill climbing</b> and press a preset start such as <b>stuck at local peak</b>. Watch the path and the verdict.','Try each preset: global peak, local peak, plateau, ridge. These are the places hill climbing stops (B4).','On the <b>ridge</b> start, switch neighbourhood to <b>8 neighbours</b> and run again. Diagonal moves can follow the ridge, so it climbs further before stopping at the ridge end.','Choose <b>Rugged</b> to add many small bumps. Hill climbing now stops almost at once, and tabu search shows its value.','Click anywhere on the map to choose your own start.'],
+ans:`<p><b>B1. Goal:</b> find a good (ideally optimal) solution by starting from one current solution and repeatedly moving to a neighbouring solution that improves it. It works with one solution and little memory, so it is fast and cheap.</p><p><b>B2. Main limitation:</b> it is <i>local</i>. It can get trapped in a local optimum and has no guarantee of reaching the global optimum. The result depends on the starting point.</p><p><b>B3. Hill-climbing:</b> start from a solution, evaluate its neighbours, move to the best (or a better) neighbour, repeat. Stop when no neighbour is better than the current solution.</p><p><b>B4. Where it gets stuck:</b></p><ul><li><b>Local maxima:</b> every neighbour is lower.</li><li><b>Plateaus (flat areas):</b> neighbours have equal value, so there is no direction of improvement.</li><li><b>Ridges:</b> the way up is a narrow path that the allowed moves cannot follow (here, a diagonal).</li><li>Shoulders and flat regions that lead to a plateau are a variation of the same problem.</li></ul>`,
+init(el){
+  const CS=12,SZ=GS*CS;let rng=RNG(),S=null,timer=null,vals=[],start=null;
+  el.innerHTML=`<div class="card"><div class="controls">
+   <label class="ctl">Algorithm<select id="b1-a"><option value="hc">Hill climbing</option><option value="rw">Random walk</option><option value="tabu">Tabu search</option><option value="restart">Hill climbing + random restart</option></select></label>
+   <label class="ctl">Landscape<select id="b1-l"><option value="s">Smooth hills</option><option value="r">Rugged (many small bumps)</option></select></label>
+   <label class="ctl">Neighbours<select id="b1-n"><option value="4">4 (up, down, left, right)</option><option value="8">8 (adds diagonals)</option></select></label>
+   <span id="b1-tw">${slider('b1-t','Tabu tenure',0,60,1,12,' steps')}</span>
+   ${slider('b1-s','Speed',1,20,1,8)}
+   <button class="btn primary" id="b1-run">Run</button><button class="btn" id="b1-step">One step</button><button class="btn" id="b1-reset">Reset path</button></div>
+   <div class="chips" style="margin-top:10px"><span class="small muted" style="align-self:center">Start at:</span><button class="btn" data-ps="local">stuck at local peak</button><button class="btn" data-ps="global">reaches global peak</button><button class="btn" data-ps="plateau">stuck on plateau</button><button class="btn" data-ps="ridge">stuck on ridge</button><button class="btn" data-ps="rand">random cell</button></div></div>
+  <div class="grid2"><div class="card"><canvas id="b1-cv" width="${SZ}" height="${SZ}" aria-label="Search landscape heat map"></canvas>
+   <div class="legend" style="margin-top:6px"><span><i style="background:var(--blue)"></i>path</span><span><i style="background:var(--orange)"></i>current / tabu cells</span><span>○ start</span><span>★ best found</span></div></div>
+   <div style="display:grid;gap:14px;align-content:start"><div class="card"><div class="stats" id="b1-st"></div><p id="b1-v" class="verdict" style="margin:10px 0 0"></p></div>
+    <div class="card"><h3>Value of the current solution</h3><div id="b1-ch"></div></div></div></div>`;
+  const cv=$('#b1-cv',el),ctx=cv.getContext('2d'),aEl=$('#b1-a',el),nEl=$('#b1-n',el),lEl=$('#b1-l',el);
+  const tEl=onRange(el,'b1-t',()=>{},' steps'),sEl=onRange(el,'b1-s',()=>{if(timer){stop();go()}});
+  const opts=()=>({n8:nEl.value==='8',tenure:+tEl.value});
+  /* background image */
+  const bgc=document.createElement('canvas');bgc.width=bgc.height=SZ;
+  function paintBg(){ensureLand(lEl.value==='r');const c=bgc.getContext('2d'),dark=css('--bg').startsWith('#0');const a=dark?[22,33,47]:[236,243,250],b=dark?[84,200,170]:[10,92,96];
+    for(let y=0;y<GS;y++)for(let x=0;x<GS;x++){const t=Math.pow(Math.min(1,Math.max(0,lv(x,y)/GLOBAL_MAX)),1.3);c.fillStyle=`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;c.fillRect(x*CS,y*CS,CS,CS)}}
+  const cx=x=>x*CS+CS/2;
+  function label(t,x,y){ctx.font='600 11px IBM Plex Sans, sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=css('--surface');ctx.strokeText(t,cx(x),cx(y));ctx.fillStyle=css('--ink');ctx.fillText(t,cx(x),cx(y))}
+  function draw(){
+    paintBg();ctx.drawImage(bgc,0,0);
+    label('GLOBAL PEAK',31,9);label('local peak',9,30);label('plateau',21.5,34);label('ridge ↗',14,14);
+    if(S){
+      if(S.tabu.size){ctx.fillStyle=css('--orange');ctx.globalAlpha=.55;for(const [k,e] of S.tabu){if(e>S.t){const [x,y]=k.split(',').map(Number);ctx.fillRect(x*CS,y*CS,CS,CS)}}ctx.globalAlpha=1}
+      ctx.strokeStyle=css('--blue');ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();let pen=false;const tr=S.trail.length>3000?S.trail.slice(-3000):S.trail;
+      for(const p of tr){if(!p){pen=false;continue}if(!pen){ctx.moveTo(cx(p[0]),cx(p[1]));pen=true}else ctx.lineTo(cx(p[0]),cx(p[1]))}ctx.stroke();
+      ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx(start[0]),cx(start[1]),6,0,7);ctx.stroke();ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=css('--orange');ctx.beginPath();ctx.arc(cx(S.x),cx(S.y),5,0,7);ctx.fill();ctx.strokeStyle=css('--surface');ctx.lineWidth=2;ctx.stroke();
+      ctx.font='16px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.textAlign='center';ctx.strokeText('★',cx(S.bx),cx(S.by)+5);ctx.fillText('★',cx(S.bx),cx(S.by)+5)}}
+  function info(){
+    if(!S){$('#b1-st',el).innerHTML='';$('#b1-v',el).textContent='Choose a start (buttons above, or click the map) and press Run.';return}
+    $('#b1-st',el).innerHTML=`<div class="stat"><div class="k">Step</div><div class="n">${S.t}</div></div><div class="stat"><div class="k">Current value</div><div class="n">${fmt(lv(S.x,S.y),1)}</div></div><div class="stat"><div class="k">Best found</div><div class="n">${fmt(S.best,1)}</div></div><div class="stat"><div class="k">Global max</div><div class="n">${fmt(GLOBAL_MAX,0)}</div></div>`;
+    const v=$('#b1-v',el);
+    if(S.stuck){const c=classifyStuck(S.x,S.y);v.innerHTML=`<span class="pill ${c.kind==='global'?'good':'bad'}">${c.kind==='global'?'success':'stuck'}</span> ${c.label}.`;
+      if(c.kind==='ridge'&&!opts().n8)v.innerHTML+=' Try 8 neighbours.'}
+    else v.innerHTML=`<span class="pill">${aEl.value==='hc'?'climbing':'searching'}</span> ${S.best>=GLOBAL_MAX-0.5?'The global peak has been found.':'Best so far is '+Math.round(S.best/GLOBAL_MAX*100)+'% of the global maximum.'}`;
+    lineChart($('#b1-ch',el),{series:[{name:'current value',color:'--blue',data:vals},{name:'best so far',color:'--aqua',dash:true,data:vals.map((_,i)=>Math.max(...vals.slice(0,i+1)))}],ymin:0,ymax:100,xlab:'step',ylab:'value',xname:'step',hline:GLOBAL_MAX,hlab:'global max',h:190,dec:1,xmax:Math.max(10,vals.length-1)})}
+  function setStart(x,y){stop();start=[x,y];S=lsInit(x,y);vals=[lv(x,y)];draw();info()}
+  function step(){if(!S)return;lsStep(S,aEl.value,opts(),rng);vals.push(lv(S.x,S.y));draw();info();if(S.stuck)stop()}
+  function go(){$('#b1-run',el).textContent='Pause';timer=setInterval(()=>{for(let i=0;i<(sEl.value>12?3:1);i++)step();if(S&&S.t>=1500)stop()},Math.max(20,420-sEl.value*20))}
+  function stop(){if(timer){clearInterval(timer);timer=null}$('#b1-run',el).textContent='Run'}
+  $('#b1-run',el).onclick=()=>{if(timer){stop();return}if(!S)setStart(...randStart());else if(S.stuck){setStart(...start)}go()};
+  $('#b1-step',el).onclick=()=>{if(!S)setStart(...randStart());step()};
+  $('#b1-reset',el).onclick=()=>{if(start)setStart(...start)};
+  const randStart=()=>[Math.floor(rng()*GS),Math.floor(rng()*GS)];
+  /* presets found by scanning with 4-neighbour steepest ascent */
+  ensureLand(false);const pre={};const scan=mulberry32(7);const order=[...Array(GS*GS).keys()].sort(()=>scan()-0.5);
+  for(const k of order){const x=k%GS,y=(k/GS)|0,T=lsInit(x,y),r0=mulberry32(1);for(let i=0;i<400&&!T.stuck;i++)lsStep(T,'hc',{n8:false},r0);
+    const c=classifyStuck(T.x,T.y).kind;if(T.t>=8&&!pre[c]){pre[c]=[x,y]}}
+  $$('[data-ps]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ps;if(k!=='rand'){aEl.value='hc';nEl.value='4';lEl.value='s';tw()}setStart(...(k==='rand'?randStart():pre[k]||randStart()))});
+  const tw=()=>{$('#b1-tw',el).hidden=aEl.value!=='tabu'};lEl.onchange=()=>{if(start)setStart(...start);else{draw();info()}};aEl.onchange=()=>{tw();if(start)setStart(...start)};nEl.onchange=()=>{if(start)setStart(...start)};tw();
+  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();setStart(Math.min(GS-1,Math.floor((e.clientX-r.left)/r.width*GS)),Math.min(GS-1,Math.floor((e.clientY-r.top)/r.height*GS)))});
+  draw();info();
+  if(pre.local)setStart(...pre.local);
+  const ts=TABS.find(t=>t.id==='b1');ts.onShow=()=>{draw();info()};
+}});
+
+/* ===================== B5: calculator ===================== */
+addTab({id:'b2',rail:'B',label:'B5 Hill-climb choice',tag:'Section B · Question 5',
+q:'A solution has 4 neighbours with values {15, 18, 14, 16}. The current solution has value 17. What will Hill-Climbing choose?',
+try:['Read the bars. Neighbours better than the current solution are green, worse ones orange.','Change a value: make every neighbour lower than 17 and see hill climbing <b>stop</b>.','Switch between steepest ascent and first improvement, and between maximising and minimising.'],
+ans:`<p><b>It moves to the neighbour with value 18.</b> The goal is to maximise. Of the four neighbours only 18 is better than the current 17 (15, 14 and 16 are worse), and it is also the best neighbour, so both steepest-ascent and first-improvement hill climbing choose it.</p><p>If no neighbour were better than 17, hill climbing would stop: the current solution is a local optimum.</p>`,
+init(el){
+  let cur=17,nb=[15,18,14,16];
+  el.innerHTML=`<div class="card"><div class="controls"><label class="ctl">Current value<input type="number" id="b2-c" value="17"></label>
+   <label class="ctl">Goal<select id="b2-g"><option value="max">Maximise (tutorial)</option><option value="min">Minimise</option></select></label>
+   <label class="ctl">Strategy<select id="b2-s"><option value="steep">Steepest ascent (best neighbour)</option><option value="first">First improvement (scan left to right)</option></select></label>
+   <button class="btn" id="b2-add">Add neighbour</button><button class="btn" id="b2-rst">Tutorial values</button></div>
+   <div class="nbr" id="b2-in" style="margin-top:10px"></div></div>
+   <div class="card"><div id="b2-bars"></div><p id="b2-res" class="verdict" style="margin-bottom:0"></p></div>`;
+  const g=()=>$('#b2-g',el).value,s=()=>$('#b2-s',el).value;
+  function inputs(){$('#b2-in',el).innerHTML=nb.map((v,i)=>`<label class="chip">N${i+1} <input type="number" data-i="${i}" value="${v}"> <button class="btn" data-d="${i}" style="padding:2px 8px" aria-label="remove neighbour ${i+1}">×</button></label>`).join('');
+    $$('input',$('#b2-in',el)).forEach(inp=>inp.oninput=()=>{nb[+inp.dataset.i]=+inp.value;calc()});
+    $$('[data-d]',el).forEach(b=>b.onclick=()=>{if(nb.length>1){nb.splice(+b.dataset.d,1);inputs();calc()}})}
+  function calc(){
+    const sgn=g()==='max'?1:-1,better=nb.map(v=>sgn*(v-cur)>0);let pick=-1;
+    if(s()==='steep'){let bv=-Infinity;nb.forEach((v,i)=>{if(better[i]&&sgn*v>bv){bv=sgn*v;pick=i}})}else pick=better.indexOf(true);
+    const mx=Math.max(cur,...nb,1)*1.05;
+    barRows($('#b2-bars',el),[{label:'Current solution',pct:cur/mx*100,text:cur,color:'--ink-3'}].concat(nb.map((v,i)=>({label:`Neighbour ${i+1}${i===pick?'  ← chosen':''}`,pct:Math.max(0,v)/mx*100,text:v,color:better[i]?'--aqua':'--orange',mark:Math.max(0,cur)/mx*100}))));
+    const word=g()==='max'?'higher':'lower';
+    $('#b2-res',el).innerHTML=pick<0?`<span class="pill bad">stop</span> No neighbour is ${word} than ${cur}. Hill climbing stays at ${cur}: a local ${g()==='max'?'maximum':'minimum'}.`:`<span class="pill good">move</span> Hill climbing moves to <b>${nb[pick]}</b> (neighbour ${pick+1}). ${s()==='steep'?`It is the best of the ${better.filter(Boolean).length} improving neighbour${better.filter(Boolean).length>1?'s':''}.`:'It is the first improving neighbour in scan order.'}`}
+  $('#b2-c',el).oninput=e=>{cur=+e.target.value;calc()};$('#b2-g',el).onchange=calc;$('#b2-s',el).onchange=calc;
+  $('#b2-add',el).onclick=()=>{if(nb.length<10){nb.push(cur);inputs();calc()}};
+  $('#b2-rst',el).onclick=()=>{cur=17;nb=[15,18,14,16];$('#b2-c',el).value=17;$('#b2-g',el).value='max';$('#b2-s',el).value='steep';inputs();calc()};
+  inputs();calc();
+}});
+
+/* ===================== B6-B8: compare ===================== */
+addTab({id:'b3',rail:'B',label:'B6–B8 Random walk, tabu',tag:'Section B · Questions 6 to 8',
+q:'Random walk, why it is useful, and Tabu Search',
+sub:'B6 What is a Random Walk in local search? · B7 Why is Random Walk useful in optimization? · B8 What is Tabu Search?',
+try:['Press <b>Run comparison</b>. Each method starts from 300 random cells and gets the same number of moves on the landscape from B1–B4.','Look at what pure hill climbing does with its budget: it stops early at the first dead end. Random walk never gets stuck, but wanders.','Press <b>Tenure sweep</b>. On the rugged map, tenure 0 lets tabu search step straight back, so it behaves like hill climbing. A medium tenure forces it over small bumps. A very long tenure also forbids useful moves.','Raise the move budget. More time helps the methods that can keep moving.'],
+ans:`<p><b>B6. Random walk:</b> at each step, move to a randomly chosen neighbour regardless of its value (no use of fitness).</p><p><b>B7. Why it is useful:</b></p><ul><li>It can leave local optima and plateaus because it never refuses a worse move: it <b>explores</b> (diversification).</li><li>It is very cheap and simple, and it is a baseline other methods must beat.</li><li>It is a building block: random restarts, noise in hill climbing, and simulated annealing at high temperature all add random moves.</li></ul><p><b>B8. Tabu Search:</b> a local search that always moves to the best <i>non-tabu</i> neighbour, even if it is worse than the current solution. A short-term memory (the <b>tabu list</b>) forbids recently visited solutions or moves for a number of steps (the tenure), so the search cannot cycle back and is pushed out of local optima. An aspiration rule lets a tabu move through if it gives a new best solution.</p>`,
+init(el){
+  let rng=RNG(),busy=false;
+  el.innerHTML=`<div class="card"><div class="controls">${slider('b3-m','Moves per run',20,500,10,150)}${slider('b3-t','Tabu tenure',0,60,1,12,' steps')}
+   <label class="ctl">Landscape<select id="b3-l"><option value="r" selected>Rugged (many small bumps)</option><option value="s">Smooth hills</option></select></label><label class="ctl">Neighbours<select id="b3-n"><option value="4">4</option><option value="8">8</option></select></label>
+   <button class="btn primary" id="b3-go">Run comparison</button><button class="btn" id="b3-sw">Tenure sweep</button></div></div>
+   <div class="grid2"><div class="card"><h3>Runs that reached the global peak</h3><div id="b3-a"><p class="muted small">Press Run comparison.</p></div></div>
+   <div class="card"><h3>Average best value found, as % of global max</h3><div id="b3-b"></div></div></div>
+   <div class="card"><p id="b3-note" class="small" style="margin:0"></p></div>
+   <div class="card"><h3>Tabu tenure sweep: runs reaching the global peak</h3><div id="b3-sweep"><p class="muted small">Press Tenure sweep.</p></div></div>`;
+  onRange(el,'b3-m',()=>{});const tEl=onRange(el,'b3-t',()=>{},' steps');
+  const o=()=>({n8:$('#b3-n',el).value==='8',tenure:+tEl.value});
+  const bench=(alg,opt,mv,T)=>{ensureLand($('#b3-l',el).value==='r');let ok=0,sum=0;for(let i=0;i<T;i++){const S=lsRun(alg,opt,mv,rng);if(S.best>=GLOBAL_MAX-0.5)ok++;sum+=S.best}return{ok:ok/T*100,avg:sum/T/GLOBAL_MAX*100}};
+  $('#b3-go',el).onclick=async()=>{if(busy)return;busy=true;const mv=+$('#b3-m',el).value,T=300,res={};
+    const A=[['hc','Hill climbing','--orange'],['rw','Random walk','--violet'],['tabu','Tabu search','--blue'],['restart','Hill climbing + restart','--aqua']];
+    for(const [a] of A){await new Promise(z=>setTimeout(z,10));res[a]=bench(a,o(),mv,T)}
+    barRows($('#b3-a',el),A.map(([a,n,c])=>({label:n,pct:res[a].ok,text:Math.round(res[a].ok)+'%',color:c})));
+    barRows($('#b3-b',el),A.map(([a,n,c])=>({label:n,pct:res[a].avg,text:Math.round(res[a].avg)+'%',color:c})));
+    $('#b3-note',el).innerHTML=`<b>Reading the result.</b> Hill climbing reaches the global peak in ${Math.round(res.hc.ok)}% of runs: it climbs fast but stops at the first dead end. Random walk reaches it in ${Math.round(res.rw.ok)}%: it never gets stuck, but it ignores value, so it finds good regions only by luck. Tabu search (${Math.round(res.tabu.ok)}%) keeps climbing and is forced to move on after a bump, so it beats plain hill climbing when the landscape is rugged. On smooth hills a long tenure is needed to leave a wide peak. Restarting hill climbing (${Math.round(res.restart.ok)}%) escapes dead ends by jumping to a new random start.`;busy=false};
+  $('#b3-sw',el).onclick=async()=>{if(busy)return;busy=true;const mv=+$('#b3-m',el).value,rows=[];
+    for(const t of [0,1,3,8,20,40,60]){await new Promise(z=>setTimeout(z,10));const r=bench('tabu',{n8:o().n8,tenure:t},mv,300);rows.push({label:'tenure '+t+(t===0?' (no memory)':''),pct:r.ok,text:Math.round(r.ok)+'%',color:'--blue'})}
+    barRows($('#b3-sweep',el),rows);busy=false};
+}});
+buildTabs();
+</script>
+
+</body>
+</html>
