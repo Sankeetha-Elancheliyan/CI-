@@ -1,0 +1,304 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PSO Swarm Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* layout: question tabs, then landscape (left) beside the step-by-step maths (right), evidence below */
+:root{--bg:#f3f6f7;--panel:#fff;--fg:#14232b;--mute:#526771;--line:#d3dee2;--accent:#0f6e7e;--on-accent:#fff;
+--low:#0f4c5c;--high:#eef5f4;--ink:#111;--halo:#fff;--inertia:#7b3fc4;--cog:#c85a00;--soc:#0a62c9;--res:#111;--good:#16733f;--bad:#b3261e;
+--c0:#0a62c9;--c1:#c85a00;--c2:#118a63;--c3:#7b3fc4;--c4:#b3265f;
+--disp:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1518;--panel:#142025;--fg:#e4eef0;--mute:#9bb1b8;--line:#2a3d44;--accent:#53c2d1;--on-accent:#06191d;--low:#04191f;--high:#52757c;--ink:#fff;--halo:#08161a;--inertia:#c79bff;--cog:#ffa24d;--soc:#6db3ff;--res:#fff;--good:#62d493;--bad:#ff8a80;--c0:#6db3ff;--c1:#ffa24d;--c2:#4fd3a3;--c3:#c79bff;--c4:#ff80ae;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1518;--panel:#142025;--fg:#e4eef0;--mute:#9bb1b8;--line:#2a3d44;--accent:#53c2d1;--on-accent:#06191d;--low:#04191f;--high:#52757c;--ink:#fff;--halo:#08161a;--inertia:#c79bff;--cog:#ffa24d;--soc:#6db3ff;--res:#fff;--good:#62d493;--bad:#ff8a80;--c0:#6db3ff;--c1:#ffa24d;--c2:#4fd3a3;--c3:#c79bff;--c4:#ff80ae;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--body);padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:700 26px/1.2 var(--disp);margin:0}h2{font:700 16px var(--disp);margin:0 0 8px}h3{font:600 13px var(--body);margin:12px 0 4px}
+p{margin:0 0 6px;max-width:75ch}.mute{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+button,select{font:500 13px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;max-width:100%}
+button:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+button.primary,.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:861px){.grid>.col:first-child{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px)}#land{max-width:calc(100vh - 130px);margin:0 auto}}
+canvas{display:block;width:100%;border-radius:6px;touch-action:manipulation}
+#land{aspect-ratio:1;cursor:crosshair}#vec{aspect-ratio:2/1;background:var(--bg)}#chBest,#chDiv,#chBatch{height:190px}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 0;padding:0;list-style:none}
+.phases li{border-top:4px solid var(--line);padding-top:4px;font-size:12px;color:var(--mute)}
+.phases li.done{border-color:var(--accent)}.phases li.next{color:var(--fg);font-weight:600;border-color:var(--fg)}
+#narr{min-height:4.8em}
+.stats{display:flex;flex-wrap:wrap;gap:6px 20px;font-family:var(--mono);font-size:12.5px;margin-top:6px}
+.stats b{font-size:15px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:500;min-width:0}
+.ctl output{font-family:var(--mono);font-weight:600}
+.ctl label.chk{flex-direction:row;align-items:center;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}input[type=checkbox]{accent-color:var(--accent)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:8px}.key span::before{content:"";display:inline-block;width:14px;height:4px;margin-right:5px;vertical-align:middle;background:var(--k)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:12px var(--mono);font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{font:600 12px var(--body);color:var(--mute)}
+#calc td{white-space:normal;vertical-align:top;padding:4px 5px;font-size:11.5px}
+tbody tr[data-i]{cursor:pointer}tr.sel{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad)}
+.i{color:var(--inertia)}.c{color:var(--cog)}.s{color:var(--soc)}
+.eq{font:600 13px var(--mono);overflow-x:auto;white-space:nowrap;padding:6px 0}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+ol.todo{margin:6px 0;padding-left:20px;max-width:75ch}
+</style>
+<div class="wrap">
+<header><h1>PSO Swarm Lab</h1><p class="mute">Tutorial 09, Part A. Watch a particle swarm search for the lowest point, one update at a time. Lower f(x) is better.</p></header>
+<nav class="tabs" id="tabs" aria-label="Experiments"></nav>
+<section class="panel" id="guide"></section>
+<div class="grid">
+ <div class="col">
+  <section class="panel">
+   <canvas id="land" role="img" aria-label="Fitness landscape with particles. Select particles from the table below."></canvas>
+   <div class="key"><span style="--k:var(--ink)">particle, path and velocity</span><span style="--k:var(--cog)">pBest (ring)</span><span style="--k:var(--soc)">gBest / lBest (star)</span><span style="--k:var(--bad)">true optimum (+)</span></div>
+   <div class="row" style="margin-top:8px"><label class="row"><input type="checkbox" id="zoom"> Zoom to swarm</label><label class="row"><input type="checkbox" id="arrows" checked> Velocity arrows</label><span class="mute" id="dimNote"></span></div>
+  </section>
+ </div>
+ <div class="col">
+  <section class="panel">
+   <div class="row"><button class="primary" id="bStep">Next step</button><button id="bIter">1 iteration</button><button id="bRun">Run</button><button id="bReset">Restart</button><button id="bSeed">New swarm</button></div>
+   <ol class="phases" id="phases"><li>1 Velocity</li><li>2 Move</li><li>3 pBest</li><li>4 gBest</li></ol>
+   <div id="narr" aria-live="polite"></div>
+   <div class="stats" id="stats"></div>
+  </section>
+  <section class="panel">
+   <h2 id="selTitle">Selected particle</h2>
+   <div class="eq">v = <span class="i">W·v</span> + <span class="c">C₁r₁(pBest − x)</span> + <span class="s">C₂r₂(<span class="bn">gBest</span> − x)</span></div>
+   <canvas id="vec" role="img" aria-label="Velocity components of the selected particle drawn head to tail"></canvas>
+   <div class="key"><span style="--k:var(--inertia)">inertia</span><span style="--k:var(--cog)">cognitive</span><span style="--k:var(--soc)">social</span><span style="--k:var(--res)">new velocity</span></div>
+   <div class="scroll" id="calc"></div>
+  </section>
+ </div>
+</div>
+<section class="panel"><h2>Settings</h2><p class="mute">Sliders apply from the next step. Changing the function, swarm size or neighbourhood restarts the swarm.</p><div class="ctl" id="ctl"></div></section>
+<div class="grid">
+ <section class="panel"><h2>Best fitness found</h2><canvas id="chBest" role="img" aria-label="Best fitness against iteration, log scale"></canvas><div class="row"><button id="bPin">Keep this curve to compare</button><button id="bClear">Clear kept curves</button></div><div class="key" id="pinKey"></div></section>
+ <section class="panel"><h2>Swarm diversity</h2><canvas id="chDiv" role="img" aria-label="Swarm diversity against iteration"></canvas><p class="mute">Average distance from the swarm's centre, as a percentage of the search width. Near zero means every particle is searching the same spot.</p></section>
+</div>
+<section class="panel" id="batchSec" hidden><h2>Repeat it 30 times</h2><p id="batchInfo" class="mute"></p><div class="row"><button class="primary" id="bBatch">Run the comparison</button></div><div id="batchOut" hidden><div class="scroll" id="batchTable"></div><h3>Median best fitness against iteration (log scale)</h3><canvas id="chBatch" role="img" aria-label="Median best fitness for each setting"></canvas><div class="key" id="batchKey"></div></div></section>
+<section class="panel"><h2>All particles</h2><p class="mute">Select a row, or click a particle on the map, to follow its calculation.</p><div class="scroll" id="tbl"></div></section>
+</div>
+<script>
+const FUNCS={
+ sphere:{name:'Sphere (one valley)',lo:-5.12,hi:5.12,opt:0,tex:'f(x) = Σ xᵢ²',f:x=>x.reduce((s,v)=>s+v*v,0)},
+ rastrigin:{name:'Rastrigin (many traps)',lo:-5.12,hi:5.12,opt:0,tex:'f(x) = 10D + Σ [xᵢ² − 10 cos(2πxᵢ)]',f:x=>x.reduce((s,v)=>s+v*v-10*Math.cos(2*Math.PI*v)+10,0)},
+ ackley:{name:'Ackley (funnel with ripples)',lo:-5,hi:5,opt:0,tex:'f(x) = −20e^(−0.2√(Σxᵢ²/D)) − e^(Σcos 2πxᵢ / D) + 20 + e',f:x=>{const d=x.length;let a=0,b=0;for(const v of x){a+=v*v;b+=Math.cos(2*Math.PI*v)}return -20*Math.exp(-.2*Math.sqrt(a/d))-Math.exp(b/d)+20+Math.E}},
+ rosenbrock:{name:'Rosenbrock (curved valley)',lo:-2.048,hi:2.048,opt:1,tex:'f(x) = Σ [100(xᵢ₊₁ − xᵢ²)² + (1 − xᵢ)²]',f:x=>{let s=0;for(let i=0;i<x.length-1;i++)s+=100*(x[i+1]-x[i]*x[i])**2+(1-x[i])**2;return s}}
+};
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+class Swarm{
+ constructor(cfg){this.cfg=cfg;this.fn=FUNCS[cfg.fn];this.R=rng(cfg.seed);this.it=0;this.phase=0;this.rescatters=0;
+  const {lo,hi}=this.fn,D=cfg.dim,span=hi-lo;
+  this.p=[];for(let i=0;i<cfg.n;i++){const x=Array.from({length:D},()=>lo+this.R()*span),v=Array.from({length:D},()=>(this.R()-.5)*.2*span);
+   const f=this.fn.f(x);this.p.push({x,v,f,pb:x.slice(),pf:f,parts:null,old:null,improved:false,scattered:false})}
+  this.g=0;this.p.forEach((q,i)=>{if(q.pf<this.p[this.g].pf)this.g=i});
+  this.gx=this.p[this.g].pb.slice();this.gf=this.p[this.g].pf;
+  this.social();this.hist=[{best:this.gf,div:this.diversity()}];this.gChanged=false}
+ neighbours(i){const n=this.cfg.n;if(this.cfg.topo!=='lbest')return[...Array(n).keys()];
+  const s=new Set();for(let d=-this.cfg.k;d<=this.cfg.k;d++)s.add(((i+d)%n+n)%n);return[...s]}
+ social(){this.p.forEach((q,i)=>{if(this.cfg.topo!=='lbest'){q.sx=this.gx;q.sf=this.gf;q.si=this.g;return}
+   let b=i;for(const j of this.neighbours(i))if(this.p[j].pf<this.p[b].pf)b=j;q.si=b;q.sx=this.p[b].pb.slice();q.sf=this.p[b].pf})}
+ weight(){const c=this.cfg;if(!c.decay)return c.w;const t=Math.min(1,this.it/Math.max(1,c.iters-1));return .9+(.4-.9)*t}
+ velocity(){const c=this.cfg,vm=c.vmax*(this.fn.hi-this.fn.lo),w=this.weight();this.wUsed=w;this.vm=vm;
+  for(const q of this.p){const P={old:q.v.slice(),inertia:[],cog:[],soc:[],raw:[],r1:[],r2:[],clamped:[]};
+   for(let d=0;d<c.dim;d++){const r1=c.fixedR?.5:this.R(),r2=c.fixedR?.5:this.R();
+    const a=w*q.v[d],b=c.c1*r1*(q.pb[d]-q.x[d]),s=c.c2*r2*(q.sx[d]-q.x[d]);let v=a+b+s;
+    P.r1.push(r1);P.r2.push(r2);P.inertia.push(a);P.cog.push(b);P.soc.push(s);P.raw.push(v);
+    P.clamped.push(Math.abs(v)>vm);v=Math.max(-vm,Math.min(vm,v));q.v[d]=v}
+   P.pb=q.pb.slice();P.sx=q.sx.slice();P.x=q.x.slice();q.parts=P;q.scattered=false}}
+ move(){const {lo,hi}=this.fn;for(const q of this.p){q.old=q.x.slice();q.wall=false;
+   for(let d=0;d<this.cfg.dim;d++){let x=q.x[d]+q.v[d];if(x<lo){x=lo;q.v[d]=0;q.wall=true}if(x>hi){x=hi;q.v[d]=0;q.wall=true}q.x[d]=x}}}
+ evaluate(){for(const q of this.p){q.f=this.fn.f(q.x);q.prevPf=q.pf;q.improved=q.f<q.pf;if(q.improved){q.pf=q.f;q.pb=q.x.slice()}}}
+ best(){const before=this.gf;this.p.forEach((q,i)=>{if(q.pf<this.gf){this.gf=q.pf;this.gx=q.pb.slice();this.g=i}});
+  this.gChanged=this.gf<before;this.it++;
+  const div=this.diversity();this.rescattered=0;
+  if(this.cfg.rescatter&&div<1&&this.it<this.cfg.iters*.8)this.scatter();
+  this.social();this.hist.push({best:this.gf,div})}
+ scatter(){const {lo,hi}=this.fn,span=hi-lo;
+  const order=[...this.p.keys()].filter(i=>i!==this.g).sort(()=>this.R()-.5).slice(0,Math.ceil(this.cfg.n/2));
+  for(const i of order){const q=this.p[i];q.x=q.x.map(()=>lo+this.R()*span);q.v=q.v.map(()=>(this.R()-.5)*.2*span);q.f=this.fn.f(q.x);q.pb=q.x.slice();q.pf=q.f;q.scattered=true;q.old=null;
+   if(q.f<this.gf){this.gf=q.f;this.gx=q.x.slice();this.g=i}}
+  this.rescattered=order.length;this.rescatters++}
+ diversity(){const D=this.cfg.dim,n=this.p.length,c=Array(D).fill(0);for(const q of this.p)q.x.forEach((v,d)=>c[d]+=v/n);
+  let s=0;for(const q of this.p)s+=Math.sqrt(q.x.reduce((a,v,d)=>a+(v-c[d])**2,0));return 100*s/n/((this.fn.hi-this.fn.lo)*Math.sqrt(D))}
+ advance(){[this.velocity,this.move,this.evaluate,this.best][this.phase].call(this);this.phase=(this.phase+1)%4}
+ iterate(){do this.advance();while(this.phase!==0)}
+}
+function median(a){const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function batch(cfg,trials,tol){const runs=[];for(let t=0;t<trials;t++){const s=new Swarm({...cfg,seed:1000+t});while(s.it<cfg.iters)s.iterate();runs.push(s.hist)}
+ const end=runs.map(h=>h[h.length-1].best);
+ return{median:median(end),success:end.filter(v=>v<tol).length/trials,
+  curve:runs[0].map((_,i)=>median(runs.map(h=>h[i].best))),div:runs[0].map((_,i)=>median(runs.map(h=>h[i].div)))}}
+const BASE={fn:'rastrigin',dim:2,n:20,w:.72,c1:1.49,c2:1.49,vmax:.2,topo:'gbest',k:1,decay:false,rescatter:false,fixedR:false,iters:100,seed:7};
+function V(label,o){return{label,o}}
+const BATCHES={
+ 2:{base:{fn:'rastrigin',dim:5,n:20,iters:200},tol:1,variants:[V('W = 0.2',{w:.2}),V('W = 0.72',{w:.72}),V('W = 1.2',{w:1.2}),V('W falls 0.9 → 0.4',{decay:true})]},
+ 3:{base:{fn:'rastrigin',dim:2,n:20,iters:100},tol:.01,variants:[V('C₁ = 2, C₂ = 0',{c1:2,c2:0}),V('C₁ = 0, C₂ = 2',{c1:0,c2:2}),V('C₁ = C₂ = 1.49',{c1:1.49,c2:1.49}),V('C₁ = C₂ = 3',{c1:3,c2:3})]},
+ 4:{base:{fn:'sphere',n:20,iters:100},tol:.01,variants:[V('D = 2',{dim:2}),V('D = 5',{dim:5}),V('D = 10',{dim:10}),V('D = 30',{dim:30})]},
+ 5:{base:{fn:'rastrigin',dim:5,n:15,iters:500,w:.5,c1:.8,c2:2.2},tol:1,variants:[V('Trapped baseline',{}),V('+ falling W',{decay:true}),V('+ re-scatter',{rescatter:true}),V('+ lBest ring',{topo:'lbest'}),V('+ 60 particles',{n:60})]},
+ 6:{base:{fn:'rastrigin',dim:5,n:20,iters:600},tol:1,variants:[V('gBest',{topo:'gbest'}),V('lBest, 1 each side',{topo:'lbest',k:1}),V('lBest, 3 each side',{topo:'lbest',k:3})]}
+};
+
+const $=s=>document.querySelector(s);
+const GUIDES=[
+{tab:'Free play',title:'Learn the four steps',cfg:{},todo:['Press <b>Next step</b> and read what changed. Four presses make one iteration.','Pick any particle and follow its numbers in the right-hand panel.','Press <b>Run</b>, then change one setting at a time.']},
+{tab:'Q1 pBest & gBest',title:'Q1. What are pBest and gBest?',cfg:{fn:'sphere',n:6,w:.8,seed:3},todo:['Before moving, find each particle\'s ring (pBest) and the star (gBest). Why do rings start under the particles?','Step through iterations until a particle moves to a <b>worse</b> place. What happens to its ring?','Find an iteration where a pBest improves but gBest stays the same.','Write one sentence each: who owns a pBest, and who owns the gBest?'],
+ ans:'pBest is the best position one particle has visited so far, so each particle has its own. gBest is the best of all pBest positions and is shared by the swarm. Both change only when something better is found. A particle can move away from them, but the stored positions stay.'},
+{tab:'Q2 Inertia W',title:'Q2. How does the inertia weight affect performance?',cfg:{fn:'rastrigin',n:20,seed:7},todo:['Set W = 0.2 and run. Keep the curve. Watch how quickly diversity falls.','Restart with W = 1.2. Where do the particles go? Does the swarm settle?','Tick <b>W falls from 0.9 to 0.4</b> and run again.','Run the 30-trial comparison and rank the four settings.'],
+ ans:'A small W damps the old velocity, so the swarm contracts early and often stops in a local minimum. A large W keeps particles flying past good regions, so they explore but fail to settle. A moderate W, or one that falls during the run, explores first and refines later.'},
+{tab:'Q3 C₁ & C₂',title:'Q3. What do C₁ and C₂ do?',cfg:{fn:'rastrigin',n:20,c1:2,c2:0,seed:7},todo:['Start with C₁ = 2, C₂ = 0. Do the particles share anything?','Switch to C₁ = 0, C₂ = 2. Compare the paths and the diversity chart.','Try C₁ = C₂ = 1.49, then C₁ = C₂ = 3.','In single steps, compare the lengths of the orange and blue arrows as you move each slider.'],
+ ans:'C₁ pulls a particle towards its own pBest (its own experience). C₂ pulls it towards the social best (the swarm\'s experience). With only C₁, particles search alone and never gather. With only C₂, they rush to the current leader and lose diversity. Very large values cause overshooting. A balance usually works best.'},
+{tab:'Q4 Dimensions',title:'Q4. Why can PSO struggle in high dimensions?',cfg:{fn:'sphere',n:20,seed:7},todo:['Run the 2-D swarm. Note how many iterations it needs to get below 0.01.','Move <b>Dimensions</b> to 10, then 30. The map now shows only x₁ and x₂. Run and compare the best fitness.','Run the comparison. The swarm size and iteration budget are identical in every row.','Estimate: if each axis is split into 10 cells, how many cells are there in 2-D and in 30-D?'],
+ ans:'The search space grows exponentially with dimension (10² cells against 10³⁰), while the swarm stays the same size, so it covers far less of it. Each step must also improve many coordinates together, and a swarm that has contracted in some directions finds it hard to move in them again. Even the single-valley Sphere function becomes difficult within a fixed budget. A map that looks converged in x₁ and x₂ can still be far off in other dimensions.'},
+{tab:'Q5 Premature convergence',title:'Q5. How can premature convergence be avoided?',cfg:{fn:'rastrigin',n:10,w:.5,c1:.8,c2:2.2,iters:150,seed:8},todo:['Run this setup. Where does the swarm collapse? Is that the true optimum (+)?','Restart and try one remedy at a time: falling W, re-scatter, lBest, more particles.','Try <b>New swarm</b> a few times. Does a remedy that worked once always work?','Run the comparison and judge each remedy over 30 trials.'],
+ ans:'Premature convergence happens when diversity vanishes before a good region is found. Remedies keep or restore diversity: a falling or higher early W, a better C₁/C₂ balance, a velocity limit that is not too tight, re-scattering part of the swarm (similar to mutation), an lBest topology, or more particles. Each one improves the odds here and none guarantees the global optimum.'},
+{tab:'Q6 lBest',title:'Q6. Why use lBest instead of gBest?',cfg:{fn:'rastrigin',n:20,topo:'lbest',k:1,iters:150,seed:7},todo:['Select a particle. The dashed lines show who it listens to (neighbours by number, in a ring).','Run, then keep the curve. Switch the neighbourhood to <b>gBest</b> and run again.','Compare how fast diversity falls in each case.','Run the comparison. Which is ahead early on, and which finds the global basin more often?'],
+ ans:'With gBest, one discovery attracts every particle at once, which is fast but can trap the whole swarm. With lBest, each particle follows the best in its neighbourhood, so information spreads gradually and different groups can explore different regions. This keeps diversity longer and lowers the risk of premature convergence, at the cost of slower early progress.'}
+];
+let cfg,S,tab=0,sel=0,timer=null,pins=[],trails=[],bg=null,bgKey='';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt=v=>{if(v===0)return'0';const a=Math.abs(v);return a<.001||a>=10000?v.toExponential(2):v.toFixed(3)};
+const vecS=a=>'('+a.slice(0,2).map(v=>v.toFixed(2)).join(', ')+(a.length>2?', …':'')+')';
+const bn=()=>cfg.topo==='lbest'?'lBest':'gBest';
+const CTL=[
+{k:'fn',t:'Function',sel:Object.entries(FUNCS).map(([k,v])=>[k,v.name]),reset:1},
+{k:'n',t:'Particles',min:3,max:60,step:1,reset:1},
+{k:'dim',t:'Dimensions',min:2,max:30,step:1,reset:1},
+{k:'w',t:'Inertia weight W',min:0,max:1.4,step:.01},
+{k:'c1',t:'Cognitive C₁',min:0,max:4,step:.01},
+{k:'c2',t:'Social C₂',min:0,max:4,step:.01},
+{k:'vmax',t:'Velocity limit (share of width)',min:.02,max:1,step:.01},
+{k:'topo',t:'Neighbourhood',sel:[['gbest','gBest: everyone'],['lbest','lBest: ring']],reset:1},
+{k:'k',t:'lBest neighbours on each side',min:1,max:5,step:1,reset:1},
+{k:'iters',t:'Iterations per run',min:20,max:500,step:10},
+{k:'speed',t:'Run speed (steps per second)',min:2,max:60,step:1},
+{k:'decay',t:'W falls from 0.9 to 0.4',chk:1},
+{k:'rescatter',t:'Re-scatter half the swarm when it collapses',chk:1},
+{k:'fixedR',t:'Fix r₁ = r₂ = 0.5 (no randomness)',chk:1}];
+function buildControls(){$('#ctl').innerHTML=CTL.map(c=>c.chk?`<label class="chk"><input type="checkbox" id="k_${c.k}"> ${c.t}</label>`:c.sel?`<label>${c.t}<select id="k_${c.k}">${c.sel.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`:`<label><span>${c.t}: <output id="o_${c.k}"></output></span><input type="range" id="k_${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"></label>`).join('');
+ for(const c of CTL){const el=$('#k_'+c.k);el.addEventListener(c.chk||c.sel?'change':'input',()=>{cfg[c.k]=c.chk?el.checked:c.sel?el.value:+el.value;syncControls();if(c.reset)restart();else{if(c.k==='speed'&&timer){stop();run()}render()}})}}
+function syncControls(){for(const c of CTL){const el=$('#k_'+c.k);if(c.chk)el.checked=cfg[c.k];else el.value=cfg[c.k];const o=$('#o_'+c.k);if(o)o.textContent=cfg[c.k]}
+ $('#k_w').disabled=cfg.decay;$('#k_k').disabled=cfg.topo!=='lbest';document.querySelectorAll('.bn').forEach(e=>e.textContent=bn());
+ $('#phases').children[3].textContent='4 '+bn();$('#dimNote').textContent=cfg.dim>2?`Map shows x₁ and x₂ of ${cfg.dim} dimensions (others fixed at the optimum for shading).`:FUNCS[cfg.fn].tex+'. Darker is lower.'}
+function loadTab(i){tab=i;cfg={...BASE,speed:8,...GUIDES[i].cfg};sel=0;pins=[];
+ [...$('#tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const g=GUIDES[i];
+ $('#guide').innerHTML=`<h2>${g.title}</h2><ol class="todo">${g.todo.map(t=>`<li>${t}</li>`).join('')}</ol>${g.ans?`<details><summary>Check your answer (write yours first)</summary><p>${g.ans}</p></details>`:''}`;
+ const b=BATCHES[i];$('#batchSec').hidden=!b;$('#batchOut').hidden=true;batchRes=null;
+ if(b){const c={...BASE,...b.base},vary=k=>b.variants.some(v=>k in v.o);const bits=[FUNCS[c.fn].name,!vary('dim')&&`${c.dim} dimensions`,`${c.n} particles`,`${c.iters} iterations`,!vary('w')&&`W ${c.w}`,!vary('c1')&&`C₁ ${c.c1}, C₂ ${c.c2}`];
+  $('#batchInfo').textContent=`One run can be lucky. This runs each setting from the same 30 starting seeds, using its own fixed setup (not the sliders above): ${bits.filter(Boolean).join(', ')}. A run counts as a success if its best fitness ends below ${b.tol}.`}
+ syncControls();restart()}
+function restart(){stop();S=new Swarm(cfg);sel=Math.min(sel,cfg.n-1);trails=S.p.map(q=>[q.x.slice()]);bgKey='';render()}
+function advance(){if(S.it>=cfg.iters&&S.phase===0){stop();return}const was=S.phase;S.advance();
+ if(was===1)S.p.forEach((q,i)=>{trails[i].push(q.x.slice());if(trails[i].length>8)trails[i].shift()});
+ if(was===3)S.p.forEach((q,i)=>{if(q.scattered)trails[i]=[q.x.slice()]})}
+function run(){if(S.it>=cfg.iters)restart();$('#bRun').textContent='Pause';
+ timer=setInterval(()=>{for(let i=0;i<Math.max(1,Math.round(cfg.speed/20));i++)advance();render()},1000/Math.min(20,cfg.speed))}
+function stop(){clearInterval(timer);timer=null;$('#bRun').textContent='Run'}
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]}
+let view;
+function viewBox(){const {lo,hi}=S.fn;if(!$('#zoom').checked)return{x0:lo,y0:lo,s:hi-lo};
+ const pts=S.p.flatMap(q=>[q.x,q.pb]).concat([S.gx]);let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of pts){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}
+ const s=Math.max(b-a,d-c,(hi-lo)*.002)*1.3;return{x0:(a+b-s)/2,y0:(c+d-s)/2,s}}
+function hex(h){h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))}
+function background(){const L=hex(css('--low')),H=hex(css('--high')),key=[cfg.fn,cfg.dim,view.x0,view.y0,view.s,L,H].join();if(key===bgKey)return bg;bgKey=key;
+ const N=240;bg=bg||document.createElement('canvas');bg.width=bg.height=N;const g=bg.getContext('2d'),im=g.createImageData(N,N),vals=new Float64Array(N*N),x=Array(cfg.dim).fill(S.fn.opt);let mn=Infinity,mx=-Infinity;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){x[0]=view.x0+(i+.5)/N*view.s;x[1]=view.y0+(1-(j+.5)/N)*view.s;const v=S.fn.f(x);vals[j*N+i]=v;mn=Math.min(mn,v);mx=Math.max(mx,v)}
+ const log=cfg.fn==='rosenbrock'||$('#zoom').checked;
+ for(let n=0;n<N*N;n++){let t=(vals[n]-mn)/(mx-mn||1);if(log)t=Math.log1p(200*t)/Math.log(201);else t=Math.pow(t,.7);const q=Math.floor(t*14)/14*.7+t*.3;for(let c=0;c<3;c++)im.data[n*4+c]=L[c]+(H[c]-L[c])*q;im.data[n*4+3]=255}
+ g.putImageData(im,0,0);return bg}
+function arrow(g,x1,y1,x2,y2,col,w=2,halo=true){const a=Math.atan2(y2-y1,x2-x1),len=Math.hypot(x2-x1,y2-y1);if(len<1)return;const h=Math.min(9,len*.6);
+ const path=()=>{g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.moveTo(x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45));g.lineTo(x2,y2);g.lineTo(x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45))};
+ g.lineCap='round';if(halo){path();g.strokeStyle=css('--halo');g.lineWidth=w+2.5;g.stroke()}path();g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function star(g,x,y,r,col){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}g.closePath();g.fillStyle=col;g.strokeStyle=css('--halo');g.lineWidth=2;g.stroke();g.fill()}
+function drawLand(){const[g,W,H]=fit($('#land'));view=viewBox();g.drawImage(background(),0,0,W,H);
+ const X=v=>(v-view.x0)/view.s*W,Y=v=>H-(v-view.y0)/view.s*H,ink=css('--ink'),halo=css('--halo'),cog=css('--cog'),soc=css('--soc');
+ const o=S.fn.opt;g.strokeStyle=css('--bad');g.lineWidth=3;g.beginPath();g.moveTo(X(o)-9,Y(o));g.lineTo(X(o)+9,Y(o));g.moveTo(X(o),Y(o)-9);g.lineTo(X(o),Y(o)+9);g.stroke();
+ const q=S.p[sel];
+ if(cfg.topo==='lbest'){g.setLineDash([5,4]);g.strokeStyle=soc;g.lineWidth=1.5;for(const j of S.neighbours(sel)){g.beginPath();g.moveTo(X(q.x[0]),Y(q.x[1]));g.lineTo(X(S.p[j].x[0]),Y(S.p[j].x[1]));g.stroke()}g.setLineDash([])}
+ S.p.forEach((p,i)=>{const t=trails[i];g.strokeStyle=ink;g.lineWidth=i===sel?2:1;for(let k=1;k<t.length;k++){g.globalAlpha=(i===sel?.9:.4)*k/t.length;g.beginPath();g.moveTo(X(t[k-1][0]),Y(t[k-1][1]));g.lineTo(X(t[k][0]),Y(t[k][1]));g.stroke()}g.globalAlpha=1});
+ S.p.forEach((p,i)=>{g.beginPath();g.arc(X(p.pb[0]),Y(p.pb[1]),i===sel?9:5,0,7);g.strokeStyle=halo;g.lineWidth=3.5;g.stroke();g.strokeStyle=cog;g.lineWidth=i===sel?2.5:1.5;g.stroke()});
+ if($('#arrows').checked)S.p.forEach((p,i)=>{
+    const moved=S.phase>1&&p.old,from=moved?p.old:p.x,to=moved?p.x:[p.x[0]+p.v[0],p.x[1]+p.v[1]];
+  arrow(g,X(from[0]),Y(from[1]),X(to[0]),Y(to[1]),i===sel?css('--res'):ink,i===sel?2.5:1.2,i===sel)});
+ S.p.forEach((p,i)=>{g.beginPath();g.arc(X(p.x[0]),Y(p.x[1]),i===sel?7:4.5,0,7);g.fillStyle=ink;g.fill();g.strokeStyle=halo;g.lineWidth=1.5;g.stroke();
+  if(S.phase===3&&p.improved){g.beginPath();g.arc(X(p.x[0]),Y(p.x[1]),13,0,7);g.strokeStyle=cog;g.lineWidth=3;g.stroke()}
+  if(cfg.n<=12||i===sel){g.font='600 12px '+css('--mono');g.lineWidth=3;g.strokeStyle=halo;g.strokeText(i+1,X(p.x[0])+8,Y(p.x[1])-8);g.fillStyle=ink;g.fillText(i+1,X(p.x[0])+8,Y(p.x[1])-8)}});
+ if(cfg.topo==='lbest')star(g,X(q.sx[0]),Y(q.sx[1]),11,soc);else star(g,X(S.gx[0]),Y(S.gx[1]),11,soc)}
+function drawVec(){const[g,W,H]=fit($('#vec')),P=S.p[sel].parts;g.font='13px '+css('--body');g.fillStyle=css('--mute');g.textAlign='center';
+ if(!P){g.fillText('Press "Next step" to build the new velocity.',W/2,H/2);return}
+ const pts=[[0,0]];for(const v of[P.inertia,P.cog,P.soc]){const l=pts[pts.length-1];pts.push([l[0]+v[0],l[1]+v[1]])}
+ const res=[clampV(P.raw[0]),clampV(P.raw[1])],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);xs.push(res[0]);ys.push(res[1]);
+ const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),k=Math.min((W-70)/(b-a||1e-12),(H-60)/(d-c||1e-12));
+ const X=v=>W/2+(v-(a+b)/2)*k,Y=v=>H/2-(v-(c+d)/2)*k;
+ const cols=[css('--inertia'),css('--cog'),css('--soc')];
+ arrow(g,X(0),Y(0),X(res[0]),Y(res[1]),css('--res'),4,false);
+ for(let i=0;i<3;i++)arrow(g,X(pts[i][0]),Y(pts[i][1]),X(pts[i+1][0]),Y(pts[i+1][1]),cols[i],2.5);
+ g.beginPath();g.arc(X(0),Y(0),5,0,7);g.fillStyle=css('--ink');g.fill();g.fillStyle=css('--mute');g.textAlign='left';g.fillText(P.clamped[0]||P.clamped[1]?'Velocity limit applied: black is shorter than the sum.':'Head to tail, auto-scaled. Dot = particle.',8,H-8)}
+function drawCalc(){const q=S.p[sel],P=q.parts;$('#selTitle').textContent=`Particle ${sel+1}`+(sel===S.g?' (holds the gBest)':'');
+ if(!P){$('#calc').innerHTML=`<table><tbody><tr><td>Position x</td><td>${vecS(q.x)}</td></tr><tr><td>Velocity v</td><td>${vecS(q.v)}</td></tr><tr><td>pBest</td><td>${vecS(q.pb)}</td></tr><tr><td>${bn()}</td><td>${vecS(q.sx)}</td></tr></tbody></table>`;return}
+ const w=S.wUsed,row=(label,cls,fn)=>`<tr><td class="${cls}">${label}</td><td class="${cls}">${fn(0)}</td><td class="${cls}">${fn(1)}</td></tr>`,n=v=>v<0?`(${v.toFixed(3)})`:v.toFixed(3);
+ $('#calc').innerHTML=`<table><thead><tr><th>Latest velocity update</th><th>x₁</th><th>x₂</th></tr></thead><tbody>
+ ${row('x before move','',d=>n(P.x[d]))}${row('old v','',d=>n(P.old[d]))}${row('pBest','',d=>n(P.pb[d]))}${row(bn(),'',d=>n(P.sx[d]))}${row('r₁ , r₂','',d=>P.r1[d].toFixed(2)+' , '+P.r2[d].toFixed(2))}
+ ${row(`W·v  (W=${w.toFixed(2)})`,'i',d=>`${w.toFixed(2)}×${n(P.old[d])}<br>= ${n(P.inertia[d])}`)}
+ ${row('cognitive','c',d=>`${cfg.c1}×${P.r1[d].toFixed(2)}×(${P.pb[d].toFixed(2)}−${n(P.x[d])})<br>= ${n(P.cog[d])}`)}
+ ${row('social','s',d=>`${cfg.c2}×${P.r2[d].toFixed(2)}×(${P.sx[d].toFixed(2)}−${n(P.x[d])})<br>= ${n(P.soc[d])}`)}
+ ${row('sum','',d=>n(P.raw[d]))}${row('new v','',d=>n(clampV(P.raw[d]))+(P.clamped[d]?' (limited)':''))}${row('new x = x + v','',d=>S.phase===1?'next step':n(clampX(P.x[d]+clampV(P.raw[d]))))}</tbody></table>`}
+const clampV=v=>Math.max(-S.vm,Math.min(S.vm,v)),clampX=x=>Math.max(S.fn.lo,Math.min(S.fn.hi,x));
+function narrate(){const q=S.p[sel],i=sel+1,done=S.phase===0&&S.it>0;let t;
+ if(S.it===0&&S.phase===0)t=`<b>Start.</b> ${cfg.n} particles have random positions and velocities. Each one's pBest is where it stands, and the best of those is the gBest. Next: new velocities.`;
+ else if(S.phase===1)t=`<b>Velocity updated.</b> Each particle mixed its old velocity, a pull to its pBest and a pull to the ${bn()}. For particle ${i}, v is now ${vecS(q.v)}. Nobody has moved yet.`;
+ else if(S.phase===2)t=`<b>Moved.</b> Every particle added its velocity to its position. Particle ${i} went from ${vecS(q.old)} to ${vecS(q.x)}${q.wall?' and was stopped at the boundary':''}.`;
+ else if(S.phase===3){const n=S.p.filter(p=>p.improved).length;t=`<b>pBest checked.</b> ${n} of ${cfg.n} improved (circled). Particle ${i}: f(x) = ${fmt(q.f)} against pBest ${fmt(q.prevPf)}, so its pBest <span class="${q.improved?'good':'bad'}">${q.improved?'moves here':'stays where it was'}</span>.`}
+ else t=`<b>${bn()} checked.</b> The swarm best ${S.gChanged?`<span class="good">improved</span>, found by particle ${S.g+1}`:'did not change'} (f = ${fmt(S.gf)}).${cfg.topo==='lbest'?` Particle ${i} now follows particle ${q.si+1}, the best among ${S.neighbours(sel).map(j=>j+1).join(', ')}.`:''}${S.rescattered?` <b>The swarm had collapsed, so ${S.rescattered} particles were re-scattered.</b>`:''}`;
+ if(done&&S.it>=cfg.iters)t+=' Run finished.';$('#narr').innerHTML=t;
+ [...$('#phases').children].forEach((li,k)=>li.className=k===S.phase?'next':(k<S.phase||(done))?'done':'');
+ const div=S.diversity();$('#stats').innerHTML=`<span>Iteration <b>${S.it}</b> / ${cfg.iters}</span><span>Best f <b>${fmt(S.gf)}</b></span><span>Diversity <b>${div.toFixed(2)}%</b></span><span>W now <b>${S.weight().toFixed(2)}</b></span>`}
+function drawTable(){$('#tbl').innerHTML=`<table><thead><tr><th>Particle</th><th>Position</th><th>Velocity</th><th>f(x)</th><th>pBest position</th><th>pBest f</th></tr></thead><tbody>${S.p.map((q,i)=>`<tr data-i="${i}" tabindex="0" class="${i===sel?'sel':''}"><td>${i+1}${i===S.g?' ★':''}</td><td>${vecS(q.x)}</td><td>${vecS(q.v)}</td><td>${S.phase===2?'not checked':fmt(q.f)}</td><td>${vecS(q.pb)}</td><td class="${S.phase===3&&q.improved?'good':''}">${fmt(q.pf)}</td></tr>`).join('')}</tbody></table>`}
+function chart(cv,series,{log,xmax}){const[g,W,H]=fit(cv),l=52,r=8,t=8,b=22,floor=1e-10;g.font='11px '+css('--mono');
+ const tr=v=>log?Math.log10(Math.max(v,floor)):v,all=series.flatMap(s=>s.data.map(tr));let mn=log?Math.floor(Math.min(...all)):0,mx=log?Math.ceil(Math.max(...all)):Math.max(...all)*1.1||1;if(mx-mn<1e-9)mx=mn+1;
+ const X=i=>l+i/xmax*(W-l-r),Y=v=>t+(mx-v)/(mx-mn)*(H-t-b);g.strokeStyle=css('--line');g.fillStyle=css('--mute');g.lineWidth=1;
+ const ticks=log?Array.from({length:mx-mn+1},(_,i)=>mn+i).filter(v=>(mx-v)%Math.ceil((mx-mn)/5)===0):[0,.25,.5,.75,1].map(f=>f*mx);
+ g.textAlign='right';for(const v of ticks){g.beginPath();g.moveTo(l,Y(v));g.lineTo(W-r,Y(v));g.stroke();g.fillText(log?(v>=0&&v<4?String(10**v):'1e'+v):v.toFixed(mx<5?1:0)+'%',l-6,Y(v)+4)}
+ g.textAlign='left';g.fillText('0',l,H-6);g.textAlign='right';g.fillText('iteration '+xmax,W-r,H-6);
+ for(const s of series){g.strokeStyle=s.color;g.lineWidth=2;g.setLineDash(s.dash||[]);g.beginPath();s.data.forEach((v,i)=>i?g.lineTo(X(i),Y(tr(v))):g.moveTo(X(i),Y(tr(v))));g.stroke();g.setLineDash([]);const k=s.data.length-1;g.beginPath();g.arc(X(k),Y(tr(s.data[k])),3,0,7);g.fillStyle=s.color;g.fill()}}
+const label=c=>`${FUNCS[c.fn].name.split(' ')[0]} D${c.dim}, n${c.n}, W ${c.decay?'falling':c.w}, C ${c.c1}/${c.c2}, ${c.topo==='lbest'?'lBest':'gBest'}${c.rescatter?', re-scatter':''}`;
+function drawCharts(){const cur=(k)=>({data:S.hist.map(h=>h[k]),color:css('--accent')});const xmax=Math.max(cfg.iters,...pins.map(p=>p.hist.length-1),S.it);
+ for(const[id,k,log]of[['#chBest','best',true],['#chDiv','div',false]])chart($(id),[...pins.map((p,i)=>({data:p.hist.map(h=>h[k]),color:css('--c'+(i+1)),dash:[6,3]})),cur(k)],{log,xmax});
+ $('#pinKey').innerHTML=`<span style="--k:var(--accent)">now: ${label(cfg)}</span>`+pins.map((p,i)=>`<span style="--k:var(--c${i+1})">${p.name}</span>`).join('')}
+let batchRes=null;
+function drawBatch(){if(!batchRes)return;const b=BATCHES[tab];$('#batchOut').hidden=false;
+ $('#batchTable').innerHTML=`<table><thead><tr><th>Setting</th><th>Median final best</th><th>Successes (of 30)</th><th>Median final diversity</th></tr></thead><tbody>${batchRes.map((r,i)=>`<tr><td>${b.variants[i].label}</td><td>${fmt(r.median)}</td><td>${Math.round(r.success*30)}</td><td>${r.div[r.div.length-1].toFixed(2)}%</td></tr>`).join('')}</tbody></table>`;
+ chart($('#chBatch'),batchRes.map((r,i)=>({data:r.curve,color:css('--c'+i)})),{log:true,xmax:batchRes[0].curve.length-1});
+ $('#batchKey').innerHTML=b.variants.map((v,i)=>`<span style="--k:var(--c${i})">${v.label}</span>`).join('')}
+function render(){syncLight();drawLand();drawVec();drawCalc();narrate();drawTable();drawCharts()}
+function syncLight(){$('#bStep').textContent='Next step: '+['velocity','move','pBest',bn()][S.phase]}
+GUIDES.forEach((g,i)=>{const b=document.createElement('button');b.textContent=g.tab;b.onclick=()=>loadTab(i);$('#tabs').appendChild(b)});
+buildControls();
+$('#bStep').onclick=()=>{stop();advance();render()};
+$('#bIter').onclick=()=>{stop();do advance();while(S.phase!==0);render()};
+$('#bRun').onclick=()=>{if(timer)stop();else run()};
+$('#bReset').onclick=restart;
+$('#bSeed').onclick=()=>{cfg.seed=1+Math.floor(Math.random()*1e6);restart()};
+$('#bPin').onclick=()=>{if(S.hist.length<2){$('#narr').innerHTML='Run at least one iteration before keeping a curve.';return}pins.push({hist:S.hist.slice(),name:label(cfg)});if(pins.length>4)pins.shift();drawCharts()};
+$('#bClear').onclick=()=>{pins=[];drawCharts()};
+$('#bBatch').onclick=()=>{stop();const b=BATCHES[tab],t=tab,bt=$('#bBatch');bt.disabled=true;bt.textContent='Running…';setTimeout(()=>{const res=b.variants.map(v=>batch({...BASE,...b.base,...v.o},30,b.tol));bt.disabled=false;bt.textContent='Run the comparison';if(t===tab){batchRes=res;drawBatch()}},30)};
+$('#zoom').onchange=()=>{bgKey='';render()};$('#arrows').onchange=render;
+$('#land').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),x=view.x0+(e.clientX-r.left)/r.width*view.s,y=view.y0+(1-(e.clientY-r.top)/r.height)*view.s;let d=Infinity;S.p.forEach((q,i)=>{const m=Math.hypot(q.x[0]-x,q.x[1]-y);if(m<d){d=m;sel=i}});render()};
+const pick=e=>{const tr=e.target.closest('tr[data-i]');if(tr){sel=+tr.dataset.i;render()}};
+$('#tbl').addEventListener('click',pick);$('#tbl').addEventListener('keydown',e=>{if(e.key==='Enter')pick(e)});
+const redraw=()=>{bgKey='';render();drawBatch()};
+window.addEventListener('resize',redraw);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+loadTab(0);
+
+</script>
+
+</body></html>
